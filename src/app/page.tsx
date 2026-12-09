@@ -1,6 +1,23 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { formatBRL } from "@/lib/menu-data";
+import {
+  ITEM_DESCRIPTION,
+  ITEM_PHOTO,
+  POPULAR_CODES,
+} from "@/lib/original-catalog";
+
+/* Port fiel da página do cliente do app original
+   (ts-spaces/conceito-de-cafe-pedidos/client/src/App.tsx):
+   aviso, hero, "Os mais pedidos", busca + abas, linhas do cardápio
+   com foto, painel do pedido, informações e acesso do dono.
+   Preços, nomes e disponibilidade vêm do banco (/api/menu); as fotos
+   e descrições de exibição vêm do catálogo original (mesmo cardápio).
+   Itens sem preço confirmado não exibem descrição nem entram em
+   "Os mais pedidos". */
+
+const ADDRESS_LINE = "Rua Paulo Lopes, nº 12, Coroado 2, Manaus/AM";
+const CART_KEY = "conceito-pedidos-cart-v1";
 
 interface MenuItem {
   id: string;
@@ -24,16 +41,117 @@ interface CartLine {
   observation: string;
 }
 
+type TabId =
+  | "todos"
+  | "tapiocas"
+  | "pizza"
+  | "paes"
+  | "bebidas"
+  | "refrigerantes";
+
+const CATEGORY_TABS: { id: TabId; label: string }[] = [
+  { id: "todos", label: "Tudo" },
+  { id: "tapiocas", label: "Tapiocas" },
+  { id: "pizza", label: "Estilo Pizza" },
+  { id: "paes", label: "Pães Recheados" },
+  { id: "bebidas", label: "Bebidas & Sucos" },
+  { id: "refrigerantes", label: "Refris & Água" },
+];
+
+const SECTION_TITLES: Record<Exclude<TabId, "todos">, string> = {
+  tapiocas: "Tapiocas · nº 01 a 29",
+  pizza: "Tapiocas Estilo Pizza · nº 30 a 38",
+  paes: "Pães Recheados · nº 40 a 75",
+  bebidas: "Bebidas & Sucos",
+  refrigerantes: "Refrigerantes & Água",
+};
+
+const VOLUME_GROUPS: { match: string; label: string }[] = [
+  { match: "300 ml", label: "Copos de 300 ml" },
+  { match: "500 ml", label: "Copos de 500 ml" },
+  { match: "1 litro", label: "Garrafas de 1 litro" },
+];
+
+function shopStatus(): { open: boolean; label: string } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Manaus",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const dowMap: Record<string, number> = {
+    Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
+  };
+  const dow = dowMap[get("weekday")] ?? 1;
+  const minutes = Number(get("hour")) * 60 + Number(get("minute"));
+  const isSpecialMonday =
+    get("year") === "2026" && get("month") === "12" && get("day") === "14";
+  if (isSpecialMonday) {
+    return { open: true, label: "Hoje (14/12): somente retirada e delivery" };
+  }
+  if (dow >= 2 && dow <= 6) {
+    return minutes >= 360 && minutes < 1140
+      ? { open: true, label: "Aberto agora · até às 19h" }
+      : { open: false, label: "Fechado agora · ter a sáb, 6h–19h" };
+  }
+  if (dow === 0) {
+    return minutes >= 360 && minutes < 780
+      ? { open: true, label: "Aberto agora · até às 13h" }
+      : { open: false, label: "Fechado agora · domingo, 6h–13h" };
+  }
+  return { open: false, label: "Fechado hoje · abre terça às 6h" };
+}
+
+function displayDescription(item: MenuItem): string | null {
+  if (item.description) return item.description;
+  if (item.priceCents === null) return null;
+  return ITEM_DESCRIPTION[item.code] ?? null;
+}
+
+function itemPhoto(item: MenuItem): string {
+  return `/${ITEM_PHOTO[item.code] ?? "x-caboquinho.jpg"}`;
+}
+
+function isRefri(item: MenuItem): boolean {
+  return item.code.startsWith("REF-") || item.code.startsWith("AGUA-");
+}
+
 export default function Home() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState("todos");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [tab, setTab] = useState<TabId>("todos");
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (l): l is CartLine =>
+          !!l &&
+          typeof l.code === "string" &&
+          typeof l.quantity === "number" &&
+          l.quantity > 0,
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [cartOpen, setCartOpen] = useState(false);
   const [name, setName] = useState("");
-  const [fulfillment, setFulfillment] = useState<"DELIVERY" | "RETIRADA">("DELIVERY");
+  const [fulfillment, setFulfillment] = useState<"DELIVERY" | "RETIRADA">(
+    "RETIRADA",
+  );
   const [address, setAddress] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
-  const [error, setError] = useState("");
+  const [generalNote, setGeneralNote] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -42,243 +160,859 @@ export default function Home() {
       .then((d) => setCategories(d.categories ?? []));
   }, []);
 
-  const total = useMemo(
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch {
+      /* armazenamento indisponível: carrinho segue em memória */
+    }
+  }, [cart]);
+
+  const status = useMemo(() => shopStatus(), []);
+  const allItems = useMemo(
+    () => categories.flatMap((c) => c.items),
+    [categories],
+  );
+  const byCode = useMemo(
+    () => new Map(allItems.map((i) => [i.code, i])),
+    [allItems],
+  );
+  const subtotal = useMemo(
     () => cart.reduce((s, l) => s + l.unitPriceCents * l.quantity, 0),
+    [cart],
+  );
+  const cartCount = useMemo(
+    () => cart.reduce((s, l) => s + l.quantity, 0),
     [cart],
   );
 
   const featured = useMemo(
-    () => categories.flatMap((c) => c.items).find((i) => i.code === "XCAB") ?? null,
-    [categories],
+    () =>
+      POPULAR_CODES.map((code) => byCode.get(code)).filter(
+        (i): i is MenuItem =>
+          !!i && i.priceCents !== null && i.available,
+      ),
+    [byCode],
   );
 
-  function add(item: MenuItem) {
+  const cartQty = (code: string) =>
+    cart.find((l) => l.code === code)?.quantity ?? 0;
+
+  function setQty(item: MenuItem, qty: number) {
     if (item.priceCents === null || !item.available) return;
+    if (qty <= 0) {
+      setCart((prev) => prev.filter((l) => l.code !== item.code));
+      return;
+    }
     setCart((prev) => {
       const found = prev.find((l) => l.code === item.code);
-      if (found) return prev.map((l) => (l.code === item.code ? { ...l, quantity: l.quantity + 1 } : l));
-      return [...prev, { code: item.code, name: item.name, unitPriceCents: item.priceCents!, quantity: 1, observation: "" }];
+      if (found) {
+        return prev.map((l) =>
+          l.code === item.code ? { ...l, quantity: Math.min(50, qty) } : l,
+        );
+      }
+      return [
+        ...prev,
+        {
+          code: item.code,
+          name: item.name,
+          unitPriceCents: item.priceCents!,
+          quantity: 1,
+          observation: "",
+        },
+      ];
     });
   }
 
-  function changeQty(code: string, delta: number) {
+  function setNote(code: string, note: string) {
     setCart((prev) =>
-      prev
-        .map((l) => (l.code === code ? { ...l, quantity: l.quantity + delta } : l))
-        .filter((l) => l.quantity > 0),
+      prev.map((l) => (l.code === code ? { ...l, observation: note } : l)),
     );
   }
 
   async function createOrder() {
-    setError("");
-    if (!name.trim()) return setError("Informe seu nome.");
-    if (cart.length === 0) return setError("O carrinho está vazio.");
+    setFormError(null);
+    setSubmitError(null);
+    if (!name.trim()) {
+      setFormError("Me diz seu nome para colocarmos no pedido.");
+      return;
+    }
+    if (fulfillment === "DELIVERY" && !address.trim()) {
+      setFormError("Para delivery, preciso do endereço de entrega.");
+      return;
+    }
+    if (fulfillment === "DELIVERY" && !neighborhood.trim()) {
+      setFormError("Para delivery, preciso do bairro.");
+      return;
+    }
+    if (cart.length === 0) {
+      setFormError("O carrinho está vazio.");
+      return;
+    }
     setLoading(true);
-    const res = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customerName: name,
-        fulfillment,
-        address: fulfillment === "DELIVERY" ? address : undefined,
-        neighborhood: fulfillment === "DELIVERY" ? neighborhood : undefined,
-        items: cart.map((l) => ({ code: l.code, quantity: l.quantity, observation: l.observation || undefined })),
-      }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) return setError(data.error ?? "Não foi possível criar o pedido.");
-    window.location.href = `/pedido/${data.order.number}`;
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: name.trim(),
+          fulfillment,
+          address: fulfillment === "DELIVERY" ? address.trim() : undefined,
+          neighborhood:
+            fulfillment === "DELIVERY" ? neighborhood.trim() : undefined,
+          ...(generalNote.trim()
+            ? { notes: generalNote.trim() }
+            : {}),
+          items: cart.map((l) => ({
+            code: l.code,
+            quantity: l.quantity,
+            observation: l.observation.trim() || undefined,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(
+          data.error ??
+            "Não consegui registrar o pedido agora. Tente de novo em instantes.",
+        );
+        return;
+      }
+      window.location.href = `/pedido/${data.order.number}`;
+    } catch {
+      setSubmitError(
+        "Não consegui registrar o pedido agora. Tente de novo em instantes.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   const q = search.trim().toLowerCase();
-  const cartQty = (code: string) => cart.find((l) => l.code === code)?.quantity ?? 0;
+  const match = (i: MenuItem) =>
+    !q ||
+    i.name.toLowerCase().includes(q) ||
+    (i.description ?? "").toLowerCase().includes(q) ||
+    i.code.toLowerCase().includes(q);
+
+  // Seções na mesma ordem do original. O X-Caboquinho vive na categoria
+  // "destaques" do banco, mas no original ele é um pão recheado — por
+  // isso ele entra na seção Pães Recheados, e não há seção Destaques.
+  const groups = useMemo(() => {
+    const bySlug = (slug: string) =>
+      categories.find((c) => c.slug === slug)?.items ?? [];
+    const paes = [
+      ...bySlug("paes"),
+      ...bySlug("destaques").filter((i) => i.code === "XCAB"),
+    ];
+    const bebidas = bySlug("bebidas").filter((i) => !isRefri(i));
+    const refris = bySlug("bebidas").filter((i) => isRefri(i));
+    const all: { id: Exclude<TabId, "todos">; items: MenuItem[] }[] = [
+      { id: "tapiocas", items: bySlug("tapiocas") },
+      { id: "pizza", items: bySlug("pizza") },
+      { id: "paes", items: paes },
+      { id: "bebidas", items: bebidas },
+      { id: "refrigerantes", items: refris },
+    ];
+    return all
+      .filter((g) => tab === "todos" || tab === g.id)
+      .map((g) => ({ ...g, items: g.items.filter(match) }))
+      .filter((g) => g.items.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories, tab, q]);
 
   function scrollToMenu() {
     document.getElementById("cardapio")?.scrollIntoView({ behavior: "smooth" });
   }
 
-  return (
-    <div>
-      {/* Hero com a foto do X-Caboquinho */}
-      <section className="hero" aria-label="Conceito de Café">
-        <img src="/x-caboquinho.jpg" alt="X-Caboquinho Tradicional do Conceito de Café: pão francês com tucumã, queijo coalho tostado e banana frita" />
-        <div className="hero-inner">
-          <p className="hero-eyebrow">Conceito de Café · Coroado, Manaus</p>
-          <h1>
-            O sabor de Manaus <em>começa aqui.</em>
-          </h1>
-          <p className="hero-sub">
-            Monte seu pedido com as tapiocas, o X-Caboquinho e os sucos regionais da casa — e envie tudo pronto pelo WhatsApp.
-          </p>
-          <button type="button" className="hero-cta" onClick={scrollToMenu}>
-            Montar meu pedido
+  const cartPanel =
+    cart.length === 0 ? (
+      <div className="cart-empty">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+        <h2>Seu pedido</h2>
+        <p>
+          Toque em “Adicionar” nos itens do cardápio e eles aparecem aqui,
+          com o total somado.
+        </p>
+      </div>
+    ) : (
+      <div className="cart-panel">
+        <div className="cart-head">
+          <h2>Seu pedido</h2>
+          <button
+            type="button"
+            onClick={() => setCart([])}
+            className="cart-clear"
+            aria-label="Esvaziar o pedido"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+            Limpar
           </button>
-          <p className="hero-meta">Ter–Sáb 6h–19h · Dom 6h–13h · WhatsApp (92) 99297-1713</p>
         </div>
-        {featured && (
-          <div className="hero-feature">
-            <small>Destaque da casa</small>
-            <h3>X-Caboquinho Tradicional</h3>
-            <p>{featured.description ?? "Pão francês com tucumã fresco laminado, queijo coalho tostado e banana pacovã frita. Patrimônio do Amazonas."}</p>
-            <div className="row">
-              <span className="price" style={{ fontSize: "1.4rem" }}>
-                {featured.priceCents === null ? "A confirmar" : formatBRL(featured.priceCents)}
-              </span>
-              {cartQty(featured.code) > 0 ? (
-                <span className="qty-stepper">
-                  <button type="button" aria-label="Diminuir quantidade" onClick={() => changeQty(featured.code, -1)}>−</button>
-                  <span>{cartQty(featured.code)}</span>
-                  <button type="button" aria-label="Aumentar quantidade" onClick={() => changeQty(featured.code, 1)}>+</button>
-                </span>
-              ) : (
-                <button type="button" className="gold" disabled={featured.priceCents === null || !featured.available} onClick={() => add(featured)}>
-                  Adicionar
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
 
-      <div className="shop-grid">
-        <section id="cardapio" aria-label="Cardápio">
-          <h2>Cardápio</h2>
-          <div className="menu-search">
-            <span aria-hidden="true">⌕</span>
-            <input
-              type="search"
-              placeholder="Buscar por nome ou número… (ex.: tucumã, nº 21)"
-              aria-label="Buscar no cardápio"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="tabs" role="tablist" aria-label="Categorias do cardápio">
-            <button type="button" role="tab" aria-selected={tab === "todos"} className={`tab${tab === "todos" ? " active" : ""}`} onClick={() => setTab("todos")}>
-              Tudo
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.slug}
-                type="button"
-                role="tab"
-                aria-selected={tab === cat.slug}
-                className={`tab${tab === cat.slug ? " active" : ""}`}
-                onClick={() => setTab(cat.slug)}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-
-          {categories.map((cat) => {
-            if (tab !== "todos" && tab !== cat.slug) return null;
-            const items = cat.items.filter((i) => !q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q));
-            if (items.length === 0) return null;
+        <ul className="cart-lines">
+          {cart.map((l) => {
+            const item = byCode.get(l.code);
+            const unavailable = item ? !item.available : false;
             return (
-              <section className="menu-section" key={cat.slug}>
-                <h3>{cat.name}</h3>
-                {cat.slug === "pizza" && <p>8 fatias — servem de 3 a 4 pessoas.</p>}
-                {items.map((item) => {
-                  const qty = cartQty(item.code);
-                  return (
-                    <div className="menu-row" key={item.code}>
-                      <div className="menu-row-body">
-                        <div className="menu-row-head">
-                          <strong>{item.name}</strong>
-                          <span className="menu-leader" aria-hidden="true" />
-                          <span className="menu-row-price">{item.priceCents === null ? "A confirmar" : formatBRL(item.priceCents)}</span>
-                        </div>
-                        {item.description && <div className="menu-row-desc">{item.description}</div>}
-                        <div>
-                          {!item.available && <span className="badge">Indisponível no momento</span>}
-                          {item.needsConfirmation && <span className="badge">Preço a confirmar</span>}
-                        </div>
-                        <div className="menu-row-actions">
-                          {!item.available && qty === 0 ? (
-                            <span className="badge">Indisponível no momento</span>
-                          ) : qty > 0 ? (
-                            <span className="qty-stepper">
-                              <button type="button" aria-label={`Diminuir quantidade de ${item.name}`} onClick={() => changeQty(item.code, -1)}>−</button>
-                              <span>{qty}</span>
-                              <button type="button" aria-label={`Aumentar quantidade de ${item.name}`} onClick={() => changeQty(item.code, 1)}>+</button>
-                            </span>
-                          ) : (
-                            <button type="button" disabled={item.priceCents === null || !item.available} onClick={() => add(item)}>
-                              Adicionar
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
+              <li key={l.code}>
+                <div className="cart-line-top">
+                  <div>
+                    <p className="cart-line-name" style={{ margin: 0 }}>
+                      {l.name}
+                    </p>
+                    <p className="cart-line-each" style={{ margin: 0 }}>
+                      {formatBRL(l.unitPriceCents)} cada
+                    </p>
+                    {unavailable && (
+                      <p className="cart-line-unavailable" style={{ margin: 0 }}>
+                        Indisponível no momento — remova do pedido.
+                      </p>
+                    )}
+                  </div>
+                  <div className="cart-line-right">
+                    <span className="cart-line-total">
+                      {formatBRL(l.unitPriceCents * l.quantity)}
+                    </span>
+                    {item && (
+                      <QtyStepper
+                        qty={l.quantity}
+                        label={l.name}
+                        onDec={() => setQty(item, l.quantity - 1)}
+                        onInc={() => setQty(item, l.quantity + 1)}
+                      />
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={l.observation}
+                  onChange={(e) => setNote(l.code, e.target.value)}
+                  placeholder="Observação do item (ex.: sem cebola)"
+                  aria-label={`Observação para ${l.name}`}
+                  className="cart-note"
+                />
+              </li>
             );
           })}
-          {categories.length > 0 &&
-            categories.every((cat) => cat.items.filter((i) => !q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q)).length === 0) && (
-              <p className="muted" style={{ textAlign: "center", padding: "32px 0" }}>
+        </ul>
+
+        <div className="cart-totals">
+          <p className="total-row" style={{ margin: 0 }}>
+            <span>Subtotal</span>
+            <span>{formatBRL(subtotal)}</span>
+          </p>
+          {fulfillment === "DELIVERY" && (
+            <p className="total-row" style={{ margin: 0 }}>
+              <span>Taxa de entrega</span>
+              <span>a confirmar no WhatsApp</span>
+            </p>
+          )}
+          <p className="grand-row" style={{ margin: 0 }}>
+            <span>Total</span>
+            <span>{formatBRL(subtotal)}</span>
+          </p>
+          {fulfillment === "DELIVERY" && (
+            <p className="cart-fee-note">
+              Total sem a taxa de entrega — ela é confirmada pela loja no
+              WhatsApp.
+            </p>
+          )}
+        </div>
+
+        <div
+          className="fulfill-grid"
+          role="radiogroup"
+          aria-label="Como quer receber"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={fulfillment === "RETIRADA"}
+            onClick={() => setFulfillment("RETIRADA")}
+            className={`fulfill-btn${fulfillment === "RETIRADA" ? " selected" : ""}`}
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+              <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
+              <path d="M2 7h20" />
+            </svg>
+            Retirada
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={fulfillment === "DELIVERY"}
+            onClick={() => setFulfillment("DELIVERY")}
+            className={`fulfill-btn${fulfillment === "DELIVERY" ? " selected" : ""}`}
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="5.5" cy="17.5" r="3.5" />
+              <circle cx="18.5" cy="17.5" r="3.5" />
+              <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-3 11.5V14l-3-3 4-3 2 3h2" />
+            </svg>
+            Delivery
+          </button>
+        </div>
+        <p className="fulfill-note">
+          {fulfillment === "RETIRADA"
+            ? `Retirada no balcão: ${ADDRESS_LINE}.`
+            : "Delivery no Coroado e bairros próximos."}
+        </p>
+
+        <div className="cart-form">
+          <div>
+            <label htmlFor="order-name">Seu nome</label>
+            <input
+              id="order-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ex.: Maria Silva"
+              autoComplete="name"
+              className="field-input"
+            />
+          </div>
+          {fulfillment === "DELIVERY" && (
+            <>
+              <div>
+                <label htmlFor="order-address">Endereço de entrega</label>
+                <input
+                  id="order-address"
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Rua, número e complemento"
+                  autoComplete="street-address"
+                  className="field-input"
+                />
+              </div>
+              <div>
+                <label htmlFor="order-neighborhood">Bairro</label>
+                <input
+                  id="order-neighborhood"
+                  type="text"
+                  value={neighborhood}
+                  onChange={(e) => setNeighborhood(e.target.value)}
+                  placeholder="Ex.: Coroado 2"
+                  className="field-input"
+                />
+              </div>
+            </>
+          )}
+          <div>
+            <label htmlFor="order-note">
+              Observações do pedido{" "}
+              <span className="optional">(opcional)</span>
+            </label>
+            <textarea
+              id="order-note"
+              value={generalNote}
+              onChange={(e) => setGeneralNote(e.target.value)}
+              rows={2}
+              placeholder="Ex.: ponto de referência, troco para quanto…"
+              className="field-input"
+            />
+          </div>
+        </div>
+
+        {formError && (
+          <p role="alert" className="form-error">
+            {formError}
+          </p>
+        )}
+        {submitError && (
+          <p role="alert" className="form-error">
+            {submitError}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={createOrder}
+          disabled={loading || cart.length === 0}
+          className="submit-btn"
+        >
+          {loading ? "Registrando…" : "Confirmar pedido"}
+        </button>
+        <p className="submit-note">
+          Ao confirmar, o pedido fica registrado e você segue para o pagamento
+          on-line no Mercado Pago. Com o pagamento confirmado, aparece o
+          botão para enviar o pedido no WhatsApp.
+        </p>
+      </div>
+    );
+
+  return (
+    <div className="min-h-screen">
+      {/* Aviso especial */}
+      <div className="notice-bar">
+        Segunda, 14/12: somente retirada e delivery — sem atendimento
+        presencial.
+      </div>
+
+      {/* Hero */}
+      <header className="hero">
+        <img
+          src="/x-caboquinho.jpg"
+          alt="X-Caboquinho Tradicional do Conceito de Café: pão francês com tucumã, queijo coalho tostado e banana frita"
+          className="hero-img"
+        />
+        <div className="hero-overlay" aria-hidden="true" />
+        <div className="hero-inner">
+          <p className="hero-eyebrow">Conceito de Café · Coroado, Manaus</p>
+          <h1 className="hero-title">O sabor de Manaus começa aqui.</h1>
+          <p className="hero-sub">
+            Monte seu pedido com as tapiocas, o X-Caboquinho e os sucos
+            regionais da casa — e envie tudo pronto pelo WhatsApp.
+          </p>
+          <div className="hero-actions">
+            <button type="button" onClick={scrollToMenu} className="btn-accent">
+              Montar meu pedido
+            </button>
+            <span className="status-pill" role="status">
+              <span
+                className={`status-dot ${status.open ? "open" : "closed"}`}
+                aria-hidden="true"
+              />
+              {status.label}
+            </span>
+          </div>
+          <p className="hero-address">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            {ADDRESS_LINE}
+          </p>
+        </div>
+      </header>
+
+      <main className="shop-main">
+        {/* Os mais pedidos */}
+        {featured.length > 0 && (
+          <section aria-label="Mais pedidos" className="featured-section">
+            <div className="featured-head">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+              </svg>
+              <h2>Os mais pedidos</h2>
+            </div>
+            <div className="featured-grid">
+              {featured.map((item) => {
+                const qty = cartQty(item.code);
+                const desc = displayDescription(item);
+                return (
+                  <article key={item.code} className="featured-card rise-in">
+                    <img
+                      src={itemPhoto(item)}
+                      alt={item.name}
+                      loading="lazy"
+                      className={item.available === false ? "unavailable" : ""}
+                    />
+                    <div className="featured-body">
+                      <div className="featured-name-row">
+                        <h3>{item.name}</h3>
+                        <span className="menu-leader" aria-hidden="true" />
+                        <span className="featured-price">
+                          {item.priceCents === null
+                            ? "A confirmar"
+                            : formatBRL(item.priceCents)}
+                        </span>
+                      </div>
+                      {desc && <p className="featured-desc">{desc}</p>}
+                      <div className="featured-actions">
+                        {item.available === false && qty === 0 ? (
+                          <span className="badge">
+                            Indisponível no momento
+                          </span>
+                        ) : qty > 0 ? (
+                          <QtyStepper
+                            qty={qty}
+                            label={item.name}
+                            onDec={() => setQty(item, qty - 1)}
+                            onInc={() => setQty(item, qty + 1)}
+                          />
+                        ) : (
+                          <AddButton
+                            onAdd={() => setQty(item, 1)}
+                            label={item.name}
+                            disabled={
+                              item.priceCents === null || !item.available
+                            }
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Cardápio + carrinho */}
+        <div className="shop-grid">
+          <section aria-label="Cardápio completo" id="cardapio">
+            <h2 className="menu-title">Cardápio completo</h2>
+
+            <div className="sticky-bar">
+              <label className="search-pill">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar no cardápio… (ex.: tucumã, nº 21)"
+                  aria-label="Buscar no cardápio"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Limpar busca"
+                    onClick={() => setSearch("")}
+                    className="search-clear"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                )}
+              </label>
+              <div
+                className="tabs"
+                role="tablist"
+                aria-label="Categorias do cardápio"
+              >
+                {CATEGORY_TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    onClick={() => setTab(t.id)}
+                    className={`tab${tab === t.id ? " active" : ""}`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {groups.length === 0 && (
+              <p className="empty-search">
                 Nenhum item encontrado para essa busca.
               </p>
             )}
-        </section>
 
-        <section className="cart-sticky" aria-label="Seu pedido">
-          <div className="cart-panel">
-            <h2>Seu pedido</h2>
-            {cart.length === 0 && <p className="muted">O carrinho está vazio.</p>}
-            {cart.map((l) => (
-              <div className="cart-line" key={l.code}>
-                <div className="row">
-                  <strong>
-                    {l.quantity}x {l.name}
-                  </strong>
-                  <span className="price">{formatBRL(l.unitPriceCents * l.quantity)}</span>
-                </div>
-                <div className="row" style={{ marginTop: 8 }}>
-                  <span className="qty-stepper">
-                    <button type="button" aria-label="Diminuir quantidade" onClick={() => changeQty(l.code, -1)}>−</button>
-                    <span>{l.quantity}</span>
-                    <button type="button" aria-label="Aumentar quantidade" onClick={() => changeQty(l.code, 1)}>+</button>
-                  </span>
-                  <input
-                    placeholder="Observação (ex.: sem banana)"
-                    value={l.observation}
-                    onChange={(e) => setCart((prev) => prev.map((x) => (x.code === l.code ? { ...x, observation: e.target.value } : x)))}
-                    style={{ margin: 0 }}
-                  />
-                </div>
+            {groups.map((group) => (
+              <div key={group.id} className="menu-section">
+                <h3 className="section-title">{SECTION_TITLES[group.id]}</h3>
+                {group.id === "pizza" && (
+                  <p className="section-note">
+                    8 fatias — servem de 3 a 4 pessoas.
+                  </p>
+                )}
+                {group.id === "bebidas" ? (
+                  VOLUME_GROUPS.map((vg) => {
+                    const items = group.items.filter((i) =>
+                      i.name.includes(vg.match),
+                    );
+                    if (!items.length) return null;
+                    return (
+                      <div key={vg.label} className="volume-group">
+                        <h4 className="volume-title">{vg.label}</h4>
+                        <ul className="menu-list">
+                          {items.map((item) => (
+                            <MenuRow
+                              key={item.code}
+                              item={item}
+                              qty={cartQty(item.code)}
+                              onSetQty={setQty}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <ul className="menu-list">
+                    {group.items.map((item) => (
+                      <MenuRow
+                        key={item.code}
+                        item={item}
+                        qty={cartQty(item.code)}
+                        onSetQty={setQty}
+                      />
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
-            <div className="cart-total">
-              <strong>Total dos itens</strong>
-              <span className="price">{formatBRL(total)}</span>
-            </div>
-            <p className="muted">(a taxa de entrega é confirmada no WhatsApp, se houver)</p>
-            <label>Seu nome</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Maria" />
-            <label>Como quer receber?</label>
-            <select value={fulfillment} onChange={(e) => setFulfillment(e.target.value as "DELIVERY" | "RETIRADA")}>
-              <option value="DELIVERY">Delivery (Coroado e bairros próximos)</option>
-              <option value="RETIRADA">Retirada no local — Rua Paulo Lopes, nº 12, Coroado 2</option>
-            </select>
-            {fulfillment === "DELIVERY" && (
-              <>
-                <label>Endereço</label>
-                <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Rua, número" />
-                <label>Bairro</label>
-                <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Ex.: Coroado 2" />
-              </>
-            )}
-            {error && <p style={{ color: "red" }}>{error}</p>}
-            <button className="cart-submit" disabled={loading || cart.length === 0} onClick={createOrder}>
-              {loading ? "Criando pedido…" : "Confirmar pedido e ir para o pagamento"}
+          </section>
+
+          {/* Carrinho — desktop */}
+          <aside aria-label="Seu pedido" className="cart-aside">
+            <div className="cart-sticky">{cartPanel}</div>
+          </aside>
+        </div>
+
+        {/* Informações */}
+        <section aria-label="Horários e informações" className="info-section">
+          <div className="info-card">
+            <h3>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              Horários
+            </h3>
+            <ul>
+              <li>
+                <strong>Segunda, 14/12:</strong> somente retirada e delivery,
+                sem atendimento presencial.
+              </li>
+              <li>
+                <strong>Terça a sábado:</strong> 6h–19h, sem fechar no almoço.
+              </li>
+              <li>
+                <strong>Domingo:</strong> 6h–13h.
+              </li>
+            </ul>
+          </div>
+          <div className="info-card">
+            <h3>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="5.5" cy="17.5" r="3.5" />
+                <circle cx="18.5" cy="17.5" r="3.5" />
+                <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-3 11.5V14l-3-3 4-3 2 3h2" />
+              </svg>
+              Delivery
+            </h3>
+            <p>
+              Entregamos no Coroado e bairros próximos. A taxa de entrega é
+              confirmada no WhatsApp ao enviar o pedido.
+            </p>
+          </div>
+          <div className="info-card">
+            <h3>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
+                <path d="M2 7h20" />
+              </svg>
+              Retirada
+            </h3>
+            <p>Retire no balcão, sem taxa: {ADDRESS_LINE}.</p>
+          </div>
+        </section>
+
+        {/* Acesso do dono */}
+        <section aria-label="Acesso do dono" className="owner-section">
+          <div className="divider">
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = "/dono";
+              }}
+              className="owner-link"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              Área do dono
             </button>
           </div>
         </section>
-      </div>
+      </main>
+
+      {/* Barra do carrinho — celular */}
+      {cartCount > 0 && !cartOpen && (
+        <div className="mobile-bar">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            aria-label={`Ver seu pedido com ${cartCount} ${cartCount === 1 ? "item" : "itens"}, total ${formatBRL(subtotal)}`}
+          >
+            <span className="bar-left">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              Ver pedido · {cartCount} {cartCount === 1 ? "item" : "itens"}
+            </span>
+            <span className="bar-total">{formatBRL(subtotal)}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Carrinho — folha no celular */}
+      {cartOpen && (
+        <div className="sheet" role="dialog" aria-label="Seu pedido">
+          <div
+            className="sheet-backdrop"
+            onClick={() => setCartOpen(false)}
+          />
+          <div className="sheet-panel">
+            <div className="sheet-close-row">
+              <button
+                type="button"
+                onClick={() => setCartOpen(false)}
+                aria-label="Fechar o pedido"
+                className="sheet-close"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+            {cartPanel}
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function QtyStepper({
+  qty,
+  onDec,
+  onInc,
+  label,
+}: {
+  qty: number;
+  onDec: () => void;
+  onInc: () => void;
+  label: string;
+}) {
+  return (
+    <span className="qty-stepper">
+      <button
+        type="button"
+        aria-label={`Diminuir quantidade de ${label}`}
+        onClick={onDec}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg>
+      </button>
+      <span aria-label={`Quantidade de ${label}: ${qty}`}>{qty}</span>
+      <button
+        type="button"
+        aria-label={`Aumentar quantidade de ${label}`}
+        onClick={onInc}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </svg>
+      </button>
+    </span>
+  );
+}
+
+function AddButton({
+  onAdd,
+  label,
+  disabled,
+}: {
+  onAdd: () => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      disabled={disabled}
+      aria-label={`Adicionar ${label} ao pedido`}
+      className="add-btn"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M5 12h14" />
+        <path d="M12 5v14" />
+      </svg>
+      Adicionar
+    </button>
+  );
+}
+
+function MenuRow({
+  item,
+  qty,
+  onSetQty,
+}: {
+  item: MenuItem;
+  qty: number;
+  onSetQty: (item: MenuItem, qty: number) => void;
+}) {
+  const desc = displayDescription(item);
+  const popular = POPULAR_CODES.includes(item.code);
+  return (
+    <li className="menu-row">
+      <img
+        src={itemPhoto(item)}
+        alt=""
+        loading="lazy"
+        className={`menu-thumb${item.available === false ? " unavailable" : ""}`}
+      />
+      <div className="menu-row-body">
+        <div className="menu-row-head">
+          <h4 className="menu-row-name" style={{ margin: 0 }}>
+            {item.name}
+            {popular && (
+              <svg className="flame" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-label="Mais pedido">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+              </svg>
+            )}
+          </h4>
+          <span className="menu-leader" aria-hidden="true" />
+          <span className="menu-row-price">
+            {item.priceCents === null
+              ? "A confirmar"
+              : formatBRL(item.priceCents)}
+          </span>
+        </div>
+        {desc && <p className="menu-row-desc">{desc}</p>}
+        {item.needsConfirmation && (
+          <span className="badge confirm">Preço a confirmar</span>
+        )}
+        <div className="menu-row-actions">
+          {item.available === false && qty === 0 ? (
+            <span className="badge">Indisponível no momento</span>
+          ) : qty > 0 ? (
+            <QtyStepper
+              qty={qty}
+              label={item.name}
+              onDec={() => onSetQty(item, qty - 1)}
+              onInc={() => onSetQty(item, qty + 1)}
+            />
+          ) : (
+            <AddButton
+              onAdd={() => onSetQty(item, 1)}
+              label={item.name}
+              disabled={item.priceCents === null || !item.available}
+            />
+          )}
+        </div>
+      </div>
+    </li>
   );
 }
