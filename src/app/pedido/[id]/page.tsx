@@ -6,8 +6,7 @@
 import { prisma } from "@/lib/prisma";
 import { formatBRL } from "@/lib/menu-data";
 import { buildWhatsAppLink, whatsappOrderMessage } from "@/lib/orders";
-import { methodLabel } from "@/lib/receipt";
-import { receiptTotals } from "@/components/receipt";
+import { methodLabel, receiptTotals } from "@/lib/receipt";
 import { PayButton, PrintOrderButton, RefreshButton } from "./actions";
 
 export const dynamic = "force-dynamic";

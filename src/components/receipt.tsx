@@ -4,7 +4,11 @@
 "use client";
 import { useEffect } from "react";
 import { formatBRL } from "@/lib/menu-data";
-import { methodLabel } from "@/lib/receipt";
+import { methodLabel, receiptTotals } from "@/lib/receipt";
+// Nota: receiptTotals vive em "@/lib/receipt" (sem "use client") e é
+// importado de lá por Server Components como a página do pedido —
+// funções comuns exportadas deste módulo "use client" chegariam como
+// undefined no servidor (foi o 500 de /pedido/[id]).
 
 export interface ReceiptOrderData {
   number: number;
@@ -29,14 +33,6 @@ function manaussDateTime(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-export function receiptTotals(order: ReceiptOrderData): { subtotal: number; deliveryFee: number | null } {
-  const subtotal = order.items.reduce((s, i) => s + i.unitPriceCents * i.quantity, 0);
-  // A taxa não é guardada separada no pedido: é a diferença entre o
-  // total e a soma dos itens (só existe em delivery).
-  const fee = order.fulfillment === "DELIVERY" ? order.totalCents - subtotal : null;
-  return { subtotal, deliveryFee: fee !== null && fee > 0 ? fee : null };
 }
 
 export function ReceiptCoupon({ order }: { order: ReceiptOrderData }) {

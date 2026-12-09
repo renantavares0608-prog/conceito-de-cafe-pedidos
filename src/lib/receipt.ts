@@ -15,6 +15,25 @@ export interface ReceiptOrder {
   status: string;
 }
 
+// Totais do cupom: subtotal é a soma dos itens; a taxa de entrega não
+// é guardada separada no pedido — é a diferença entre o total e a soma
+// dos itens (só existe em delivery). Função pura, sem JSX: vive aqui
+// (módulo sem "use client") porque a página do pedido, que é um Server
+// Component, também precisa dela — importar uma função comum de um
+// módulo "use client" retorna undefined no servidor e quebra a página
+// com TypeError (foi o 500 de /pedido/[id]).
+export interface ReceiptTotalsInput {
+  fulfillment: string;
+  items: { quantity: number; unitPriceCents: number }[];
+  totalCents: number;
+}
+
+export function receiptTotals(order: ReceiptTotalsInput): { subtotal: number; deliveryFee: number | null } {
+  const subtotal = order.items.reduce((s, i) => s + i.unitPriceCents * i.quantity, 0);
+  const fee = order.fulfillment === "DELIVERY" ? order.totalCents - subtotal : null;
+  return { subtotal, deliveryFee: fee !== null && fee > 0 ? fee : null };
+}
+
 export function methodLabel(method: string | null | undefined): string {
   if (!method) return "Mercado Pago";
   const known: Record<string, string> = { pix: "Pix", cartao: "Cartão", boleto: "Boleto" };
