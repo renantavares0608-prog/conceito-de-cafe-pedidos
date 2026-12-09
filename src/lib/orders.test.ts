@@ -19,11 +19,14 @@ test("preços corrigidos pela foto do cardápio oficial", () => {
   assert.equal(MENU_ITEMS.find((i) => i.code === "XCAB")!.priceCents, 1500);
 });
 
-test("itens sem preço verificado estão marcados como a confirmar", () => {
+test("todos os 112 itens têm preço verificado (foto do cardápio 2026-12-09)", () => {
   const todos = MENU_ITEMS.filter((i) => i.priceCents === null);
-  assert.ok(todos.length > 0);
-  assert.ok(todos.every((i) => i.needsConfirmation === true));
-  assert.ok(todos.every((i) => i.category === "paes"));
+  assert.equal(todos.length, 0);
+  assert.ok(MENU_ITEMS.every((i) => i.needsConfirmation !== true));
+  // Pães que estavam sem preço: nº 60 (mais pedido) e nº 54 (segundo "50" da foto).
+  assert.equal(MENU_ITEMS.find((i) => i.code === "PAO-60")!.priceCents, 1600);
+  assert.equal(MENU_ITEMS.find((i) => i.code === "PAO-54")!.priceCents, 800);
+  assert.equal(MENU_ITEMS.find((i) => i.code === "PAO-41")!.priceCents, 600);
 });
 
 test("total do pedido soma itens + taxa de entrega", () => {

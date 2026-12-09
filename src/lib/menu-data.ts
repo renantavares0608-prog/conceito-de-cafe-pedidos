@@ -2,12 +2,9 @@
 // Fonte: site https://conceitodecafe.vercel.app/ (lido em 2026-12-08) e foto
 // do cardápio impresso enviada pelo dono no mesmo dia.
 // Correções da foto: tapioca nº 20 = tucumã e queijo R$ 10,00; nº 27 = R$ 20,00.
-// O cardápio impresso repete alguns números de pães (dois "50", dois "62",
-// faltam 54 e 64); aqui a numeração é sequencial 40–75, como no app original.
-// Itens com priceCents null e needsConfirmation=true NÃO tiveram preço/recheio
-// verificados — nenhum valor foi inventado. Eles aparecem como
-// "Preço a confirmar" e não podem entrar em pedidos até o dono corrigir
-// na Área do dono.
+// Na foto enviada em 2026-12-09 o cardápio impresso repete o nº 50 dos pães
+// (dois "50") e não traz o nº 54; o segundo "50" (ovo e presunto, R$ 8,00)
+// foi atribuído ao nº 54. Todos os 36 pães (40–75) têm preço verificado.
 
 export interface MenuItemSeed {
   code: string;
@@ -68,42 +65,47 @@ export const MENU_ITEMS: MenuItemSeed[] = [
   { code: "PIZ-38", category: "pizza", name: "Tapioca pizza nº 38 — Queijo, banana, tucumã e ovo", description: "8 fatias, serve 3 a 4 pessoas.", priceCents: R(45) },
 
   // ---- Pães recheados nº 40–75 ----
-  // Apenas os itens abaixo tiveram nome/preço verificados. Os demais entram
-  // como TODO (recheio e preço a confirmar pelo dono na Área do dono).
+  // Preços e recheios verificados pela foto do cardápio oficial enviada
+  // pelo dono em 2026-12-09. A foto tem um erro de numeração: o nº 50
+  // aparece duas vezes ("Tucumã e queijo" R$ 11,00 e "Ovo e presunto"
+  // R$ 8,00) e o nº 54 não aparece. O segundo "50" (ovo e presunto)
+  // foi atribuído ao nº 54, que era o número vago — assim cada linha
+  // da foto casa com exatamente um item 40–75 e os nº 55, 74 e 75
+  // (já confirmados antes) seguem alinhados.
   { code: "PAO-40", category: "paes", name: "Pão nº 40 — Manteiga", priceCents: R(4) },
-  { code: "PAO-41", category: "paes", name: "Pão recheado nº 41", priceCents: null, needsConfirmation: true },
+  { code: "PAO-41", category: "paes", name: "Pão nº 41 — Ovo", priceCents: R(6) },
   { code: "PAO-42", category: "paes", name: "Pão nº 42 — Queijo", priceCents: R(7) },
-  { code: "PAO-43", category: "paes", name: "Pão recheado nº 43", priceCents: null, needsConfirmation: true },
-  { code: "PAO-44", category: "paes", name: "Pão recheado nº 44", priceCents: null, needsConfirmation: true },
-  { code: "PAO-45", category: "paes", name: "Pão recheado nº 45", priceCents: null, needsConfirmation: true },
-  { code: "PAO-46", category: "paes", name: "Pão recheado nº 46", priceCents: null, needsConfirmation: true },
+  { code: "PAO-43", category: "paes", name: "Pão nº 43 — Queijo e presunto", priceCents: R(8) },
+  { code: "PAO-44", category: "paes", name: "Pão nº 44 — Queijo, presunto e ovo", priceCents: R(9) },
+  { code: "PAO-45", category: "paes", name: "Pão nº 45 — Banana", priceCents: R(7) },
+  { code: "PAO-46", category: "paes", name: "Pão nº 46 — Tucumã e banana", priceCents: R(11) },
   { code: "PAO-47", category: "paes", name: "Pão nº 47 — Banana, queijo e tucumã", priceCents: R(12) },
   { code: "PAO-48", category: "paes", name: "Pão nº 48 — Banana, queijo, tucumã e ovo", priceCents: R(14) },
-  { code: "PAO-49", category: "paes", name: "Pão recheado nº 49", priceCents: null, needsConfirmation: true },
-  { code: "PAO-50", category: "paes", name: "Pão recheado nº 50", priceCents: null, needsConfirmation: true },
-  { code: "PAO-51", category: "paes", name: "Pão recheado nº 51", priceCents: null, needsConfirmation: true },
-  { code: "PAO-52", category: "paes", name: "Pão recheado nº 52", priceCents: null, needsConfirmation: true },
-  { code: "PAO-53", category: "paes", name: "Pão recheado nº 53", priceCents: null, needsConfirmation: true },
-  { code: "PAO-54", category: "paes", name: "Pão recheado nº 54", priceCents: null, needsConfirmation: true },
+  { code: "PAO-49", category: "paes", name: "Pão nº 49 — Banana e queijo", priceCents: R(9) },
+  { code: "PAO-50", category: "paes", name: "Pão nº 50 — Tucumã e queijo", priceCents: R(11) },
+  { code: "PAO-51", category: "paes", name: "Pão nº 51 — Tucumã", priceCents: R(12) },
+  { code: "PAO-52", category: "paes", name: "Pão nº 52 — Tucumã, queijo e ovo", priceCents: R(13) },
+  { code: "PAO-53", category: "paes", name: "Pão nº 53 — Ovo, queijo, tucumã e presunto", priceCents: R(14) },
+  { code: "PAO-54", category: "paes", name: "Pão nº 54 — Ovo e presunto", description: "Na foto do cardápio impresso este item aparece numerado como um segundo nº 50; atribuído ao nº 54, que não aparecia na foto.", priceCents: R(8) },
   { code: "PAO-55", category: "paes", name: "Pão nº 55 — Misto Duplo (carne de hambúrguer)", priceCents: R(14) },
-  { code: "PAO-56", category: "paes", name: "Pão recheado nº 56", priceCents: null, needsConfirmation: true },
-  { code: "PAO-57", category: "paes", name: "Pão recheado nº 57", priceCents: null, needsConfirmation: true },
-  { code: "PAO-58", category: "paes", name: "Pão recheado nº 58", priceCents: null, needsConfirmation: true },
-  { code: "PAO-59", category: "paes", name: "Pão recheado nº 59", priceCents: null, needsConfirmation: true },
-  { code: "PAO-60", category: "paes", name: "Pão recheado nº 60", priceCents: null, needsConfirmation: true },
-  { code: "PAO-61", category: "paes", name: "Pão recheado nº 61", priceCents: null, needsConfirmation: true },
-  { code: "PAO-62", category: "paes", name: "Pão recheado nº 62", priceCents: null, needsConfirmation: true },
-  { code: "PAO-63", category: "paes", name: "Pão recheado nº 63", priceCents: null, needsConfirmation: true },
-  { code: "PAO-64", category: "paes", name: "Pão recheado nº 64", priceCents: null, needsConfirmation: true },
-  { code: "PAO-65", category: "paes", name: "Pão recheado nº 65", priceCents: null, needsConfirmation: true },
-  { code: "PAO-66", category: "paes", name: "Pão recheado nº 66", priceCents: null, needsConfirmation: true },
-  { code: "PAO-67", category: "paes", name: "Pão recheado nº 67", priceCents: null, needsConfirmation: true },
-  { code: "PAO-68", category: "paes", name: "Pão recheado nº 68", priceCents: null, needsConfirmation: true },
-  { code: "PAO-69", category: "paes", name: "Pão recheado nº 69", priceCents: null, needsConfirmation: true },
-  { code: "PAO-70", category: "paes", name: "Pão recheado nº 70", priceCents: null, needsConfirmation: true },
-  { code: "PAO-71", category: "paes", name: "Pão recheado nº 71", priceCents: null, needsConfirmation: true },
-  { code: "PAO-72", category: "paes", name: "Pão recheado nº 72", priceCents: null, needsConfirmation: true },
-  { code: "PAO-73", category: "paes", name: "Pão recheado nº 73", priceCents: null, needsConfirmation: true },
+  { code: "PAO-56", category: "paes", name: "Pão nº 56 — Presunto", priceCents: R(6) },
+  { code: "PAO-57", category: "paes", name: "Pão nº 57 — Ovo e queijo", priceCents: R(9) },
+  { code: "PAO-58", category: "paes", name: "Pão nº 58 — Banana, queijo e ovo", priceCents: R(11) },
+  { code: "PAO-59", category: "paes", name: "Pão nº 59 — Ovo e hambúrguer", priceCents: R(11) },
+  { code: "PAO-60", category: "paes", name: "Pão nº 60 — Tucumã, ovo, presunto, banana e queijo", priceCents: R(16) },
+  { code: "PAO-61", category: "paes", name: "Pão nº 61 — Queijo, presunto e banana", priceCents: R(12) },
+  { code: "PAO-62", category: "paes", name: "Pão nº 62 — Queijo, tucumã, banana e presunto", description: "Marcado como NOVO! no cardápio impresso.", priceCents: R(14) },
+  { code: "PAO-63", category: "paes", name: "Pão nº 63 — Tucumã, queijo e ovo", priceCents: R(13) },
+  { code: "PAO-64", category: "paes", name: "Pão nº 64 — Banana e ovo", priceCents: R(9) },
+  { code: "PAO-65", category: "paes", name: "Pão nº 65 — Carne", priceCents: R(18) },
+  { code: "PAO-66", category: "paes", name: "Pão nº 66 — Tucumã e carne", priceCents: R(20) },
+  { code: "PAO-67", category: "paes", name: "Pão nº 67 — Banana e carne", priceCents: R(18) },
+  { code: "PAO-68", category: "paes", name: "Pão nº 68 — Carne, queijo e presunto", priceCents: R(19) },
+  { code: "PAO-69", category: "paes", name: "Pão nº 69 — Carne, queijo, presunto e ovo", priceCents: R(20) },
+  { code: "PAO-70", category: "paes", name: "Pão nº 70 — Carne e ovo", priceCents: R(18) },
+  { code: "PAO-71", category: "paes", name: "Pão nº 71 — Carne e presunto", priceCents: R(18) },
+  { code: "PAO-72", category: "paes", name: "Pão nº 72 — Carne e queijo", priceCents: R(18) },
+  { code: "PAO-73", category: "paes", name: "Pão nº 73 — Carne, queijo e banana", priceCents: R(20) },
   { code: "PAO-74", category: "paes", name: "Pão nº 74 — Carne, queijo, tucumã e banana", priceCents: R(22) },
   { code: "PAO-75", category: "paes", name: "Pão nº 75 — Carne de hambúrguer", priceCents: R(8) },
 
