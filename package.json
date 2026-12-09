@@ -1,1 +1,39 @@
-{"dependencies":{"@prisma/client":"^5.22.0","next":"^14.2.18","react":"^18.3.1","react-dom":"^18.3.1","zod":"^3.23.8"},"description":"Conceito de Café — aplicativo de pedidos portátil (Next.js + Prisma + PostgreSQL), com pagamento Mercado Pago via Orders API.","devDependencies":{"@types/node":"^20.14.0","@types/react":"^18.3.3","@types/react-dom":"^18.3.0","prisma":"^5.22.0","tsx":"^4.16.5","typescript":"^5.5.4"},"engines":{"node":">=20"},"name":"conceito-de-cafe-pedidos-portable","prisma":{"seed":"tsx prisma/seed.ts"},"private":true,"scripts":{"build":"next build","db:deploy":"prisma migrate deploy","db:generate":"prisma generate","db:migrate":"prisma migrate dev","db:seed":"npx tsx prisma/seed.ts","db:validate":"prisma validate","dev":"next dev","start":"next start","test":"npx tsx --test src/lib/*.test.ts","typecheck":"tsc --noEmit"},"version":"0.1.0"}
+{
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "next": "^14.2.18",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.23.8"
+  },
+  "description": "Conceito de Café — aplicativo de pedidos portátil (Next.js + Prisma + PostgreSQL), com pagamento Mercado Pago via Orders API.",
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "prisma": "^5.22.0",
+    "tsx": "^4.16.5",
+    "typescript": "^5.5.4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "conceito-de-cafe-pedidos-portable",
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "private": true,
+  "scripts": {
+    "build": "prisma generate && next build",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "npx tsx prisma/seed.ts",
+    "db:validate": "prisma validate",
+    "dev": "next dev",
+    "start": "next start",
+    "test": "npx tsx --test src/lib/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "0.1.0"
+}
