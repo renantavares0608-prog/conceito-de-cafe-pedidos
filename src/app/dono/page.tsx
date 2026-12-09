@@ -579,6 +579,8 @@ export default function OwnerPage() {
   const [paySaved, setPaySaved] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [modeError, setModeError] = useState<string | null>(null);
+  const [mpTest, setMpTest] = useState<{ ok: boolean; httpStatus: number | null; reason: string } | null>(null);
+  const [mpTesting, setMpTesting] = useState(false);
   const [feedToken, setFeedToken] = useState("");
   const [feedSaved, setFeedSaved] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(null);
@@ -718,6 +720,46 @@ export default function OwnerPage() {
     else {
       setPaySaved(true);
       setProdToken("");
+    }
+  }
+
+  /* Teste de conexão com o Mercado Pago: valida o token guardado sem
+     expor o token nem dados da conta — só um código simples e o HTTP. */
+  async function testMpConnection() {
+    setMpTesting(true);
+    setMpTest(null);
+    try {
+      const res = await fetch("/api/owner/mp-test");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMpTest({ ok: false, httpStatus: res.status, reason: "outro" });
+      } else {
+        setMpTest({
+          ok: Boolean(data.ok),
+          httpStatus: typeof data.httpStatus === "number" ? data.httpStatus : null,
+          reason: typeof data.reason === "string" ? data.reason : "outro",
+        });
+      }
+    } catch {
+      setMpTest({ ok: false, httpStatus: null, reason: "erro_rede" });
+    } finally {
+      setMpTesting(false);
+    }
+  }
+
+  function mpTestMessage(): string | null {
+    if (!mpTest) return null;
+    switch (mpTest.reason) {
+      case "ok":
+        return "Conexão OK: o token é válido.";
+      case "token_invalido":
+        return "O token guardado foi recusado pelo Mercado Pago. Cole novamente o Access Token de produção.";
+      case "conta_bloqueada":
+        return "O Mercado Pago recusou a conta (bloqueio). Fale com o suporte do Mercado Pago.";
+      case "sem_token":
+        return "Nenhum token configurado.";
+      default:
+        return "Não consegui falar com o Mercado Pago agora. Tente de novo.";
     }
   }
 
@@ -1315,6 +1357,14 @@ export default function OwnerPage() {
                   <button type="button" onClick={() => void savePayment()} className="btn-pill">
                     Salvar configuração
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => void testMpConnection()}
+                    disabled={mpTesting}
+                    className="btn-pill-outline"
+                  >
+                    {mpTesting ? "Testando…" : "Testar conexão"}
+                  </button>
                   {settings?.mpTestConnected && (
                     <button
                       type="button"
@@ -1350,6 +1400,12 @@ export default function OwnerPage() {
                 {payError && (
                   <p role="alert" className="error-msg">
                     {payError}
+                  </p>
+                )}
+                {mpTest && (
+                  <p role="status" className={mpTest.ok ? "saved-msg" : "error-msg"}>
+                    {mpTestMessage()}
+                    {mpTest.httpStatus !== null ? ` (HTTP ${mpTest.httpStatus})` : ""}
                   </p>
                 )}
               </section>
