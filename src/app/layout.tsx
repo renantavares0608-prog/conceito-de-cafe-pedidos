@@ -10,10 +10,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body>
-        <header>
-          <h1>Conceito de Café ☕</h1>
-          <p>O sabor de Manaus começa aqui — Rua Paulo Lopes, nº 12, Coroado 2, Manaus/AM</p>
-          <p>Ter–Sáb 6h–19h · Dom 6h–13h · WhatsApp (92) 99297-1713</p>
+        <header className="brandbar">
+          <div className="brandbar-inner">
+            <h1>
+              Conceito de <span>Café</span>
+            </h1>
+            <p>O sabor de Manaus começa aqui — Rua Paulo Lopes, nº 12, Coroado 2, Manaus/AM</p>
+          </div>
         </header>
         <main>{children}</main>
         <footer>

@@ -1,29 +1,440 @@
-:root { color-scheme: light; }
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+
+/* Conceito de Café — identidade premium (mesma da landing e do app
+   original): marrom espresso, creme, dourado antigo, tipografia
+   editorial Playfair Display + Plus Jakarta Sans. */
+:root {
+  color-scheme: light;
+  --bg: #f7f0e4;
+  --bg-soft: #fbf6ea;
+  --surface: #fffaf0;
+  --surface-2: #ede2ce;
+  --text: #2b1a12;
+  --ink-2: #5a4230;
+  --dim: #7a5f4c;
+  --border: #ddcdb2;
+  --gold: #b08d4c;
+  --gold-deep: #a87c2a;
+  --gold-bright: #e3c87e;
+  --espresso: #2b1a12;
+  --espresso-deep: #170c04;
+  --on-espresso: #f7f0e4;
+  --radius: 14px;
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #faf6ef; color: #2b1d12; }
-a { color: #7a4a1f; }
-header { background: #2b1d12; color: #f5e9d3; padding: 20px 16px; }
-header h1 { margin: 0; font-size: 1.6rem; }
-header p { margin: 4px 0 0; opacity: 0.85; }
-main { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--gold-deep); }
+
+/* ---------- Barra da marca (todas as páginas) ---------- */
+.brandbar {
+  background: var(--espresso);
+  color: var(--on-espresso);
+  padding: 14px 16px;
+}
+.brandbar-inner {
+  max-width: 1024px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.brandbar h1 {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.brandbar h1 span { color: var(--gold-bright); font-style: italic; }
+.brandbar p {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.85;
+}
+
+main { max-width: 1024px; margin: 0 auto; padding: 0 16px 32px; }
 section { margin-bottom: 28px; }
-h2 { border-bottom: 2px solid #d9b36c; padding-bottom: 6px; }
-.card { background: #fff; border: 1px solid #e5d9c3; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-button { background: #7a4a1f; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 1rem; cursor: pointer; }
+
+h2, h3 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+}
+h2 {
+  font-size: 1.7rem;
+  margin: 0 0 4px;
+}
+h3 {
+  font-size: 1.3rem;
+  margin: 0;
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 8px;
+}
+
+/* ---------- Hero com a foto do X-Caboquinho ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--espresso-deep);
+  color: #fbf3e1;
+  border-radius: 0 0 22px 22px;
+  margin: 0 -16px 8px;
+}
+.hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: 0.5;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(21, 11, 6, 0.95) 0%, rgba(43, 26, 18, 0.45) 55%, rgba(23, 12, 4, 0.15) 100%);
+}
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  padding: 56px 20px 28px;
+}
+.hero-eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+.hero h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2.2rem, 8vw, 3.4rem);
+  line-height: 1.05;
+  font-weight: 700;
+  margin: 14px 0 0;
+  max-width: 20ch;
+}
+.hero h1 em { font-style: italic; font-weight: 500; color: var(--gold-bright); }
+.hero-sub {
+  margin: 14px 0 0;
+  max-width: 34rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgba(247, 237, 216, 0.88);
+}
+.hero-cta {
+  display: inline-block;
+  margin-top: 20px;
+  background: var(--gold);
+  color: #fffaf0;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 26px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+}
+.hero-cta:active { opacity: 0.85; }
+.hero-meta {
+  margin: 18px 0 0;
+  font-size: 0.85rem;
+  color: rgba(247, 237, 216, 0.8);
+}
+
+/* Cartão do destaque da casa dentro do hero */
+.hero-feature {
+  position: relative;
+  z-index: 1;
+  margin: 22px 20px 24px;
+  background: rgba(255, 250, 240, 0.96);
+  color: var(--text);
+  border: 1px solid rgba(227, 200, 126, 0.55);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.hero-feature small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+}
+.hero-feature h3 {
+  border: none;
+  padding: 0;
+  font-size: 1.35rem;
+  margin-top: 4px;
+}
+.hero-feature p {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.hero-feature .row { margin-top: 12px; }
+
+/* ---------- Cardápio clássico ---------- */
+.menu-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 16px;
+  margin: 18px 0 14px;
+}
+.menu-search input {
+  border: none;
+  background: transparent;
+  margin: 0;
+  padding: 8px 0;
+}
+.menu-search input:focus { outline: none; }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.tab {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.tab.active {
+  background: var(--espresso);
+  border-color: var(--espresso);
+  color: var(--on-espresso);
+}
+
+.menu-section { margin-top: 30px; }
+.menu-section > p { color: var(--dim); font-size: 0.9rem; margin: 8px 0 0; }
+
+/* Linha do cardápio clássico: nome — pontilhado — preço */
+.menu-row {
+  display: flex;
+  gap: 12px;
+  padding: 16px 2px;
+  border-bottom: 1px solid rgba(221, 205, 178, 0.6);
+}
+.menu-row:last-child { border-bottom: none; }
+.menu-row-body { min-width: 0; flex: 1; }
+.menu-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.menu-row-head strong {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.menu-leader {
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  border-bottom: 2px dotted rgba(176, 141, 76, 0.55);
+  transform: translateY(-4px);
+}
+.menu-row-price {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gold-deep);
+  white-space: nowrap;
+}
+.menu-row-desc {
+  margin-top: 3px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.menu-row-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- Cartões, botões e formulários ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(43, 26, 18, 0.05);
+}
+
+button {
+  background: var(--espresso);
+  color: var(--on-espresso);
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
 button:disabled { opacity: 0.5; cursor: default; }
-button.secondary { background: #e5d9c3; color: #2b1d12; }
-input, select, textarea { width: 100%; padding: 10px; margin: 6px 0 12px; border: 1px solid #d9c3a5; border-radius: 8px; font-size: 1rem; }
-label { font-weight: 600; }
-.price { font-weight: 700; color: #7a4a1f; }
-.muted { color: #7a6a58; font-size: 0.9rem; }
-.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; background: #e5d9c3; }
+button:active { opacity: 0.85; }
+button.secondary { background: var(--surface-2); color: var(--text); }
+button.gold { background: var(--gold); color: #fffaf0; }
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 2px;
+}
+.qty-stepper button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.15rem;
+}
+.qty-stepper span {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 700;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 11px 14px;
+  margin: 6px 0 12px;
+  border: 1px solid #d9c3a5;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid rgba(176, 141, 76, 0.5);
+  border-color: var(--gold);
+}
+label { font-weight: 600; font-size: 0.95rem; }
+
+.price {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+.muted { color: var(--dim); font-size: 0.9rem; }
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  margin: 4px 6px 0 0;
+}
 .badge.paid { background: #cfe8c9; }
 .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-footer { text-align: center; color: #7a6a58; padding: 24px 16px; font-size: 0.9rem; }
-.receipt { max-width: 320px; margin: 0 auto; font-family: monospace; font-size: 14px; background: #fff; padding: 16px; }
+
+/* ---------- Carrinho ---------- */
+.cart-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 4px 18px rgba(43, 26, 18, 0.08);
+}
+.cart-panel h2 {
+  font-size: 1.5rem;
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 8px;
+}
+.cart-line {
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(221, 205, 178, 0.6);
+}
+.cart-line:last-of-type { border-bottom: none; }
+.cart-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding-top: 12px;
+  border-top: 2px solid var(--gold);
+}
+.cart-total strong {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.3rem;
+}
+.cart-total .price { font-size: 1.3rem; }
+.cart-submit {
+  width: 100%;
+  background: var(--gold);
+  color: #fffaf0;
+  padding: 14px 18px;
+  font-size: 1.02rem;
+  margin-top: 12px;
+}
+
+footer {
+  text-align: center;
+  color: var(--dim);
+  padding: 28px 16px 32px;
+  font-size: 0.9rem;
+}
+footer a { color: var(--dim); }
+
+/* ---------- Comprovante térmico (80mm) ---------- */
+.receipt {
+  max-width: 320px;
+  margin: 0 auto;
+  font-family: monospace;
+  font-size: 14px;
+  background: #fff;
+  padding: 16px;
+}
 @media print {
   body * { visibility: hidden; }
   .receipt, .receipt * { visibility: visible; }
   .receipt { position: absolute; left: 0; top: 0; width: 80mm; }
   .no-print { display: none !important; }
+}
+
+/* ---------- Desktop: cardápio + carrinho lado a lado ---------- */
+@media (min-width: 900px) {
+  .shop-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 32px;
+    align-items: start;
+  }
+  .cart-sticky { position: sticky; top: 16px; }
+  .hero-inner { padding: 72px 28px 32px; }
+  .hero-feature { margin: 0 28px 28px; max-width: 560px; }
 }
