@@ -15,6 +15,19 @@ export interface ReceiptOrder {
   status: string;
 }
 
+export function methodLabel(method: string | null | undefined): string {
+  if (!method) return "Mercado Pago";
+  const known: Record<string, string> = { pix: "Pix", cartao: "Cartão", boleto: "Boleto" };
+  if (known[method]) return known[method];
+  const m = method.toLowerCase();
+  if (m.includes("pix")) return "Pix";
+  if (m.includes("boleto") || m.includes("ticket")) return "Boleto";
+  if (m.includes("credit")) return "Cartão de crédito";
+  if (m.includes("debit")) return "Cartão de débito";
+  if (m.includes("card")) return "Cartão";
+  return method;
+}
+
 function stripAccents(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }

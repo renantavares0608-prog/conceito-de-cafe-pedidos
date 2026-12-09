@@ -1,5 +1,7 @@
+// Cupom do pedido para impressão — cupom HTML de 80mm, igual ao
+// Receipt do app original (antes era texto puro num <pre>).
 import { prisma } from "@/lib/prisma";
-import { buildReceiptText } from "@/lib/receipt";
+import { ReceiptCoupon, type ReceiptOrderData } from "@/components/receipt";
 import { PrintButton } from "../print-button";
 
 export const dynamic = "force-dynamic";
@@ -11,24 +13,28 @@ export default async function PrintPage({ params }: { params: { id: string } }) 
     include: { items: true },
   });
   if (!order) return <p>Pedido não encontrado.</p>;
-  const text = buildReceiptText({
+  const data: ReceiptOrderData = {
     number: order.number,
-    createdAt: order.createdAt,
+    createdAt: order.createdAt.toISOString(),
     customerName: order.customerName,
     fulfillment: order.fulfillment,
     address: order.address,
     neighborhood: order.neighborhood,
-    items: order.items,
+    notes: order.notes,
+    items: order.items.map((i) => ({
+      name: i.name,
+      quantity: i.quantity,
+      unitPriceCents: i.unitPriceCents,
+      observation: i.observation,
+    })),
     totalCents: order.totalCents,
     paymentMethod: order.paymentMethod,
     status: order.status,
-  });
+  };
   return (
-    <div>
-      <div className="receipt">
-        <pre style={{ whiteSpace: "pre-wrap", margin: 0 }}>{text}</pre>
-      </div>
-      <p className="no-print" style={{ textAlign: "center" }}>
+    <div className="receipt-page">
+      <ReceiptCoupon order={data} />
+      <p className="no-print" style={{ textAlign: "center", marginTop: 16 }}>
         <PrintButton />
       </p>
     </div>

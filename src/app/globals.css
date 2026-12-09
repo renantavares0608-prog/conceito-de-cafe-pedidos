@@ -633,8 +633,384 @@ textarea.field-input { resize: vertical; }
   body * { visibility: hidden; }
   .receipt, .receipt * { visibility: visible; }
   .receipt { position: absolute; left: 0; top: 0; width: 80mm; }
+  .receipt-print-area, .receipt-print-area * { visibility: visible; }
+  .receipt-print-area { position: absolute; left: 0; top: 0; }
   .no-print { display: none !important; }
 }
+
+/* ---------- Área do dono (port fiel do original) ---------- */
+.min-h-screen { min-height: 100vh; background: var(--bg); color: var(--text); }
+.owner-main { max-width: 576px; margin: 0 auto; padding: 32px 16px; }
+.kitchen-main { max-width: 672px; margin: 0 auto; padding: 32px 16px; }
+.order-main { max-width: 576px; margin: 0 auto; padding: 32px 16px; }
+.back-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dim);
+  text-decoration: underline;
+  min-height: 0;
+}
+.owner-title {
+  font-family: "Playfair Display", Georgia, serif;
+  margin: 16px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.owner-title svg { flex-shrink: 0; }
+.owner-sub { margin: 8px 0 0; font-size: 14px; line-height: 1.625; color: var(--dim); }
+.owner-stack { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+.owner-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px;
+}
+.owner-card > h2 {
+  font-family: "Playfair Display", Georgia, serif;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.owner-card > h2 svg { color: var(--accent); flex-shrink: 0; }
+.owner-desc { margin: 6px 0 0; font-size: 14px; line-height: 1.625; color: var(--dim); }
+.owner-card .field-label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+.owner-card .field-label-sm { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.owner-card .field-input { margin: 0 0 12px; }
+.owner-card .field-input:last-child { margin-bottom: 0; }
+.owner-form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.owner-form-row .field-input { margin-bottom: 0; }
+.input-narrow { width: 8rem !important; flex-shrink: 0; }
+.saved-msg { margin: 8px 0 0; font-size: 14px; font-weight: 500; color: #047857; }
+.error-msg { margin: 8px 0 0; font-size: 14px; font-weight: 500; color: #b91c1c; }
+.muted-sm { font-size: 13px; color: var(--dim); line-height: 1.625; }
+
+/* Botões pílula do original. */
+.btn-pill {
+  border: none;
+  border-radius: 999px;
+  background: var(--espresso);
+  color: var(--on-espresso);
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.btn-pill:active { opacity: 0.85; }
+.btn-pill:disabled { opacity: 0.6; }
+.btn-pill-outline {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+}
+.btn-pill-outline:active { opacity: 0.85; }
+.btn-pill-outline:disabled { opacity: 0.6; }
+.btn-accent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.btn-accent-pill:active { opacity: 0.85; }
+.btn-full { width: 100%; padding: 12px 20px; font-size: 16px; }
+.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+
+/* Resumo do dia: 2 cartões + cartão escuro de faturamento. */
+.stat-grid { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat-box { border-radius: 12px; background: var(--surface-2); padding: 14px; }
+.stat-box dt { font-size: 13px; font-weight: 500; color: var(--dim); }
+.stat-box dd { font-family: "Playfair Display", Georgia, serif; margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+.revenue-card { margin-top: 12px; border-radius: 12px; background: var(--espresso); color: var(--on-espresso); padding: 16px; }
+.revenue-label { margin: 0; font-size: 13px; font-weight: 500; opacity: 0.8; }
+.revenue-value { font-family: "Playfair Display", Georgia, serif; margin: 4px 0 0; font-size: 30px; font-weight: 700; }
+.revenue-sub { margin: 4px 0 0; font-size: 13px; opacity: 0.8; }
+
+/* Abas pílula (extrato). */
+.pill-tabs { margin-top: 16px; display: flex; gap: 8px; }
+.pill-tab {
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--dim);
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+}
+.pill-tab:active { opacity: 0.8; }
+.pill-tab.active { background: var(--espresso); color: var(--on-espresso); border-color: var(--espresso); font-weight: 700; }
+
+/* Linhas do extrato e dos pedidos. */
+.owner-list { list-style: none; margin: 16px 0 0; padding: 0; }
+.owner-list > li { padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.owner-list > li:last-child { border-bottom: none; }
+.owner-list > li:first-child { padding-top: 0; }
+.line-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+.line-title { margin: 0; font-size: 14px; font-weight: 700; text-transform: capitalize; }
+.line-title-nocap { text-transform: none; }
+.line-value { font-family: "Playfair Display", Georgia, serif; margin: 0; font-size: 16px; font-weight: 700; }
+.line-sub { margin: 2px 0 0; font-size: 13px; color: var(--dim); }
+.line-actions { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.order-name { margin: 0; font-size: 15px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.order-meta { margin: 0; font-size: 14px; color: var(--dim); }
+.order-meta strong { color: var(--text); }
+.order-items { margin: 4px 0 0; font-size: 14px; color: var(--dim); }
+
+/* Selos de pagamento. */
+.pay-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pay-badge.paid { background: #047857; color: #fff; }
+.pay-badge.pending { background: #f59e0b; color: #451a03; }
+.pay-badge.refused { background: #b91c1c; color: #fff; }
+.pay-badge.waiting { border: 1px solid var(--border); color: var(--dim); }
+.printed-note { font-size: 13px; color: var(--dim); }
+.printed-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #047857; }
+
+/* Banner de modo de pagamento. */
+.mode-banner { margin-top: 12px; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 700; line-height: 1.625; }
+.mode-banner.prod { background: #b91c1c; color: #fff; }
+.mode-banner.test { background: #fcd34d; color: #451a03; }
+.radio-cards { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.radio-card {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.radio-card.selected-espresso { background: var(--espresso); color: var(--on-espresso); border-color: var(--espresso); }
+.radio-card.selected-red { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.radio-card:disabled { opacity: 0.6; }
+.info-box { margin-top: 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); padding: 16px; }
+.info-box p { margin: 0; font-size: 14px; line-height: 1.625; color: var(--dim); }
+.info-box p + p { margin-top: 6px; }
+.info-box strong { color: var(--text); }
+.info-box ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.625; color: var(--dim); display: flex; flex-direction: column; gap: 6px; }
+
+/* Editor de item do cardápio. */
+.menu-editor { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); padding: 16px 0; }
+.menu-editor:first-of-type { border-top: none; padding-top: 4px; }
+.menu-editor:last-child { padding-bottom: 0; }
+.editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.editor-head p { margin: 0; font-size: 15px; font-weight: 700; }
+.edited-badge {
+  margin-left: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  vertical-align: middle;
+}
+.editor-available { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.editor-available input { width: 20px; height: 20px; accent-color: var(--accent); }
+.editor-grid { margin-top: 10px; display: grid; gap: 10px; }
+.editor-price-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.editor-price-row .saved-msg { padding-bottom: 8px; }
+
+/* Modo cozinha. */
+.switch-card {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px;
+}
+.switch-card h2 { font-family: "Playfair Display", Georgia, serif; margin: 0; font-size: 16px; font-weight: 700; }
+.switch-status { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--dim); }
+.status-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+.status-dot.amber { background: #f59e0b; }
+.status-dot.green { background: #10b981; }
+.switch-btn {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.switch-btn.on { border: none; background: #047857; color: #fff; }
+.switch-btn.off { border: 1px solid var(--border); background: transparent; color: var(--text); }
+.alert-amber {
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 12px;
+  background: #fcd34d;
+  color: #451a03;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.625;
+}
+.alert-amber svg { flex-shrink: 0; margin-top: 2px; }
+
+/* ---------- Cupom 80mm (HTML) + prévia de impressão ---------- */
+.receipt-print-area {
+  width: 80mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 4mm 3mm;
+  background: #fff;
+  color: #000;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.receipt-print-area p, .receipt-print-area ul { margin: 0; }
+.receipt-title { text-align: center; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.receipt-test-title { text-align: center; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+.receipt-center { text-align: center; }
+.receipt-divider { margin: 8px 0; border-top: 1px dashed rgba(0, 0, 0, 0.5); }
+.receipt-row { display: flex; justify-content: space-between; gap: 8px; }
+.receipt-line { margin-top: 4px; }
+.receipt-items { list-style: none; padding: 0; }
+.receipt-items li { margin-bottom: 6px; }
+.receipt-small { display: block; font-size: 11px; }
+.receipt-total { font-size: 14px; font-weight: 700; }
+.receipt-paid { margin-top: 4px; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+.font-bold { font-weight: 700; }
+.print-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 16px;
+}
+.print-overlay-inner { max-width: 420px; margin: 0 auto; }
+.print-overlay-actions { margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-overlay-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: transparent;
+  color: #fff;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+}
+.print-overlay-note { margin: 0 0 12px; text-align: center; font-size: 13px; line-height: 1.625; color: rgba(255, 255, 255, 0.85); }
+.print-overlay-receipt { display: flex; justify-content: center; padding-bottom: 24px; }
+.receipt-page { max-width: 420px; margin: 0 auto; padding: 24px 16px 48px; text-align: center; }
+.receipt-page .btn-row { justify-content: center; }
+
+/* ---------- Página do pedido (pós-pagamento) ---------- */
+.status-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: "Playfair Display", Georgia, serif;
+  margin: 24px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.status-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: #fff;
+}
+.status-circle.green { background: #047857; }
+.status-circle.amber { background: #f59e0b; color: #451a03; }
+.status-circle.red { background: #b91c1c; }
+.order-summary-card { margin-top: 20px; }
+.order-summary-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.order-summary-list .obs { display: block; font-size: 13px; color: var(--dim); }
+.order-summary-totals { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.order-summary-totals .total-row { display: flex; justify-content: space-between; }
+.order-summary-totals .grand-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+.wa-btn {
+  margin-top: 20px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 999px;
+  background: #1faa55;
+  color: #fff;
+  padding: 14px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  text-decoration: none;
+}
+.wa-btn:active { opacity: 0.85; }
+.mp-btn {
+  margin-top: 20px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 999px;
+  background: #009ee3;
+  color: #fff;
+  padding: 14px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.mp-btn:active { opacity: 0.85; }
+.mp-btn:disabled { opacity: 0.6; }
+.wa-note { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--dim); }
+.order-page-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 
 /* ---------- Responsivo ---------- */
 @media (min-width: 640px) {

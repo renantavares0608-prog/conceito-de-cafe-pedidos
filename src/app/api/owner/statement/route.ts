@@ -21,13 +21,16 @@ export async function GET(req: Request) {
     return k;
   };
 
-  const map = new Map<string, { period: string; orders: number; totalCents: number; revenueCents: number }>();
+  const map = new Map<string, { period: string; orders: number; totalCents: number; revenueCents: number; paidCount: number }>();
   for (const o of orders) {
     const key = keyFor(o.createdAt);
-    const row = map.get(key) ?? { period: key, orders: 0, totalCents: 0, revenueCents: 0 };
+    const row = map.get(key) ?? { period: key, orders: 0, totalCents: 0, revenueCents: 0, paidCount: 0 };
     row.orders += 1;
     row.totalCents += o.totalCents;
-    if (o.status === "PAGO" && o.paidAt && keyFor(o.paidAt) === key) row.revenueCents += o.totalCents;
+    if (o.status === "PAGO" && o.paidAt && keyFor(o.paidAt) === key) {
+      row.revenueCents += o.totalCents;
+      row.paidCount += 1;
+    }
     map.set(key, row);
   }
   return NextResponse.json({ group, rows: [...map.values()].sort((a, b) => (a.period < b.period ? 1 : -1)) });

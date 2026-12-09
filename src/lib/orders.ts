@@ -80,12 +80,13 @@ export interface SalesRow {
   status: string;
 }
 
-export function summarizeDay(rows: SalesRow[], dayKey: string): { orders: number; totalCents: number; revenueCents: number } {
+export function summarizeDay(rows: SalesRow[], dayKey: string): { orders: number; totalCents: number; revenueCents: number; paidCount: number } {
   const today = rows.filter((r) => manausDayKey(r.createdAt) === dayKey);
   const paidToday = rows.filter((r) => r.status === "PAGO" && r.paidAt && manausDayKey(r.paidAt) === dayKey);
   return {
     orders: today.length,
     totalCents: today.reduce((s, r) => s + r.totalCents, 0),
     revenueCents: paidToday.reduce((s, r) => s + r.totalCents, 0),
+    paidCount: paidToday.length,
   };
 }
