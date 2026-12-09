@@ -37,8 +37,14 @@ async function mpFetch(token: string, path: string, init?: RequestInit) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // O Mercado Pago devolve { message, error (código), status }: guardar
+    // o código e o HTTP junto com a mensagem — sem eles, um 403 de conta
+    // bloqueada (PA_UNAUTHORIZED_RESULT_FROM_POLICIES) é indistinguível
+    // de um token errado (401) na tela do cliente. Nada do token é exposto.
     const message = body?.message ?? body?.error ?? `Mercado Pago recusou a chamada (${res.status}).`;
-    throw new Error(typeof message === "string" ? message : "Mercado Pago recusou a chamada.");
+    const code = typeof body?.error === "string" && body.error !== message ? body.error : null;
+    const detail = typeof message === "string" ? message : "Mercado Pago recusou a chamada.";
+    throw new Error(code ? `${detail} (código: ${code}, HTTP ${res.status})` : `${detail} (HTTP ${res.status})`);
   }
   return body;
 }
