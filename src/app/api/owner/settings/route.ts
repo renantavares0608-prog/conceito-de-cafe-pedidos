@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireOwner, unauthorized } from "@/lib/owner-guard";
+import { normalizePrintFeedToken, settingsPublicView } from "@/lib/owner-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -9,20 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   if (!(await requireOwner())) return unauthorized();
   const s = await prisma.settings.findFirst();
-  return NextResponse.json({
-    settings: s
-      ? {
-          paymentMode: s.paymentMode,
-          mpTestConnected: Boolean(s.mpTestToken),
-          mpProdConnected: Boolean(s.mpProdToken),
-          returnBaseUrl: s.returnBaseUrl,
-          deliveryFeeCents: s.deliveryFeeCents,
-          printerName: s.printerName,
-          printerIp: s.printerIp,
-          printerPort: s.printerPort,
-        }
-      : null,
-  });
+  return NextResponse.json({ settings: settingsPublicView(s) });
 }
 
 // PUT /api/owner/settings — pagamento, taxa de entrega e impressora.
@@ -34,6 +22,7 @@ export async function PUT(req: Request) {
       paymentMode: z.enum(["TESTE", "PRODUCAO"]).optional(),
       mpTestToken: z.string().max(300).nullable().optional(),
       mpProdToken: z.string().max(300).nullable().optional(),
+      printFeedToken: z.string().max(200).nullable().optional(),
       returnBaseUrl: z.string().max(300).nullable().optional(),
       deliveryFeeCents: z.number().int().min(0).max(10000).nullable().optional(),
       printerName: z.string().max(80).nullable().optional(),
@@ -52,17 +41,14 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Para ativar o modo de produção, conecte primeiro o Access Token de produção." }, { status: 400 });
   }
 
-  const updated = await prisma.settings.update({ where: { id: settings.id }, data: parsed.data });
-  return NextResponse.json({
-    settings: {
-      paymentMode: updated.paymentMode,
-      mpTestConnected: Boolean(updated.mpTestToken),
-      mpProdConnected: Boolean(updated.mpProdToken),
-      returnBaseUrl: updated.returnBaseUrl,
-      deliveryFeeCents: updated.deliveryFeeCents,
-      printerName: updated.printerName,
-      printerIp: updated.printerIp,
-      printerPort: updated.printerPort,
+  const { printFeedToken, ...rest } = parsed.data;
+  const normalizedFeedToken = normalizePrintFeedToken(printFeedToken);
+  const updated = await prisma.settings.update({
+    where: { id: settings.id },
+    data: {
+      ...rest,
+      ...(normalizedFeedToken === undefined ? {} : { printFeedToken: normalizedFeedToken }),
     },
   });
+  return NextResponse.json({ settings: settingsPublicView(updated) });
 }

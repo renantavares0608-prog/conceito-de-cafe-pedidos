@@ -12,6 +12,7 @@ interface Settings {
   paymentMode: string;
   mpTestConnected: boolean;
   mpProdConnected: boolean;
+  printFeedTokenConnected: boolean;
   returnBaseUrl: string | null;
   deliveryFeeCents: number | null;
   printerName: string | null;
@@ -578,6 +579,9 @@ export default function OwnerPage() {
   const [paySaved, setPaySaved] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [modeError, setModeError] = useState<string | null>(null);
+  const [feedToken, setFeedToken] = useState("");
+  const [feedSaved, setFeedSaved] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     const [s, sum, st, ord, m] = await Promise.all([
@@ -730,6 +734,30 @@ export default function OwnerPage() {
     setPaySaved(true);
     setTestToken("");
     setProdToken("");
+  }
+
+  /* Token do feed de impressão (ponte do PC da loja): gerado aqui mesmo,
+     no navegador do dono, e guardado só no servidor — nunca aparece de
+     volta na tela depois de salvo. */
+  function generateFeedToken() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    setFeedToken(Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""));
+    setFeedSaved(false);
+    setFeedError(null);
+  }
+
+  async function saveFeedToken() {
+    setFeedSaved(false);
+    setFeedError(null);
+    if (!feedToken.trim()) {
+      setFeedError("Toque em “Gerar token” para criar um token novo.");
+      return;
+    }
+    const r = await saveSettings({ printFeedToken: feedToken.trim() });
+    if (!r.ok) return setFeedError(r.error);
+    setFeedSaved(true);
+    setFeedToken("");
   }
 
   async function saveFee(value: number | null) {
@@ -1322,6 +1350,80 @@ export default function OwnerPage() {
                 {payError && (
                   <p role="alert" className="error-msg">
                     {payError}
+                  </p>
+                )}
+              </section>
+
+              {/* Impressão automática — ponte do PC da loja */}
+              <section className="owner-card">
+                <h2>Impressão automática — ponte do PC</h2>
+                <p className="owner-desc">
+                  Token do feed de impressão:{" "}
+                  <strong style={{ color: "var(--text)" }}>
+                    {settings?.printFeedTokenConnected ? "conectado" : "não conectado"}
+                  </strong>
+                  . Esse token é a senha que a ponte de impressão (o programinha
+                  que roda no PC da loja) usa para buscar os pedidos pagos. Ele
+                  fica guardado só no servidor e nunca aparece de volta na tela
+                  depois de salvo.
+                </p>
+                <p className="owner-desc">
+                  Depois de gerar e salvar, copie o token e cole no{" "}
+                  <code>config.json</code> da ponte, no campo{" "}
+                  <code>feed.token</code> — junto com a URL do feed{" "}
+                  <code>
+                    {typeof window === "undefined" ? "" : window.location.origin}
+                    /api/print-feed
+                  </code>
+                  . Sem esse token no <code>config.json</code>, a ponte não
+                  imprime. Se trocar o token aqui, atualize o{" "}
+                  <code>config.json</code> no PC também.
+                </p>
+                <div style={{ marginTop: 16 }}>
+                  <label htmlFor="feed-token" className="field-label">
+                    Token do feed de impressão
+                  </label>
+                  <input
+                    id="feed-token"
+                    type="password"
+                    value={feedToken}
+                    onChange={(e) => setFeedToken(e.target.value)}
+                    placeholder={
+                      settings?.printFeedTokenConnected
+                        ? "Token conectado — gere outro para trocar"
+                        : "Toque em “Gerar token” para criar um"
+                    }
+                    autoComplete="off"
+                    className="field-input"
+                  />
+                </div>
+                <div className="btn-row">
+                  <button type="button" onClick={generateFeedToken} className="btn-pill-outline">
+                    Gerar token
+                  </button>
+                  <button type="button" onClick={() => void saveFeedToken()} className="btn-pill">
+                    Salvar token
+                  </button>
+                  {settings?.printFeedTokenConnected && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFeedSaved(false);
+                        void saveSettings({ printFeedToken: null }).then((r) => {
+                          if (r.ok) setFeedSaved(true);
+                          else setFeedError(r.error);
+                        });
+                      }}
+                      className="btn-pill-outline"
+                    >
+                      Desconectar token
+                    </button>
+                  )}
+                </div>
+                {feedSaved && <p className="saved-msg">Token do feed salvo.</p>}
+                {feedError && (
+                  <p role="alert" className="error-msg">
+                    {feedError}
                   </p>
                 )}
               </section>

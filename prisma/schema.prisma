@@ -94,6 +94,7 @@ model Settings {
   paymentMode         PaymentMode @default(TESTE)
   mpTestToken         String?
   mpProdToken         String?
+  printFeedToken      String?
   returnBaseUrl       String?
   deliveryFeeCents    Int?
   printerName         String?
