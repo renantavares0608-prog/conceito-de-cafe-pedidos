@@ -1,0 +1,116 @@
+// Conceito de Café — schema Prisma (PostgreSQL).
+// Preços em centavos. priceCents NULL = item a confirmar (ver prisma/seed.ts
+// e src/lib/menu-data.ts: nenhum preço foi inventado — itens sem preço
+// verificado entram com priceCents NULL e needsConfirmation=true).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentMode {
+  TESTE
+  PRODUCAO
+}
+
+enum OrderStatus {
+  AGUARDANDO_PAGAMENTO
+  PAGO
+  PENDENTE
+  RECUSADO
+}
+
+enum Fulfillment {
+  DELIVERY
+  RETIRADA
+}
+
+model Category {
+  id    String     @id @default(cuid())
+  slug  String     @unique
+  name  String
+  items MenuItem[]
+
+  @@map("categories")
+}
+
+model MenuItem {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String
+  description       String?
+  priceCents        Int?
+  needsConfirmation Boolean  @default(false)
+  available         Boolean  @default(true)
+  categoryId        String
+  category          Category @relation(fields: [categoryId], references: [id])
+  orderItems        OrderItem[]
+
+  @@map("menu_items")
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  number          Int         @unique @default(autoincrement())
+  customerName    String
+  phone           String?
+  fulfillment     Fulfillment
+  address         String?
+  neighborhood    String?
+  notes           String?
+  totalCents      Int
+  status          OrderStatus @default(AGUARDANDO_PAGAMENTO)
+  paymentMethod   String?
+  mpOrderId       String?
+  mpPaymentId     String?
+  paidAt          DateTime?
+  printedAt       DateTime?
+  createdAt       DateTime    @default(now())
+  items           OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id])
+  name         String
+  quantity     Int
+  unitPriceCents Int
+  observation  String?
+
+  @@map("order_items")
+}
+
+model Settings {
+  id                  String      @id @default(cuid())
+  paymentMode         PaymentMode @default(TESTE)
+  mpTestToken         String?
+  mpProdToken         String?
+  returnBaseUrl       String?
+  deliveryFeeCents    Int?
+  printerName         String?
+  printerIp           String?
+  printerPort         Int         @default(9100)
+  ownerPasswordHash   String?
+  ownerPasswordSalt   String?
+  updatedAt           DateTime    @updatedAt
+
+  @@map("settings")
+}
+
+model OwnerSession {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@map("owner_sessions")
+}
