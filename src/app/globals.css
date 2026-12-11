@@ -479,6 +479,7 @@ img { display: block; }
 }
 .fulfill-btn.selected { background: var(--espresso); color: var(--on-espresso); border-color: var(--espresso); }
 .fulfill-note { margin: 8px 0 0; font-size: 13px; line-height: 1.625; color: var(--dim); }
+.cart-special-note { margin: 8px 0 0; font-size: 13px; line-height: 1.625; color: var(--espresso); font-weight: 700; }
 .cart-form { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
 .cart-form label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
 .cart-form label .optional { font-weight: 400; color: var(--dim); }
