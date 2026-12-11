@@ -43,6 +43,15 @@ async function main() {
     await prisma.settings.create({ data: { paymentMode: "TESTE" } });
   }
 
+  // Taxa de entrega padrão (Coroado, R$ 5,00): só preenche quando o dono
+  // nunca definiu um valor (deliveryFeeCents null). Nunca sobrescreve o
+  // valor definido pelo dono na Área do dono — seguro para re-execuções
+  // do seed a cada build.
+  await prisma.settings.updateMany({
+    where: { deliveryFeeCents: null },
+    data: { deliveryFeeCents: 500 },
+  });
+
   const counts = {
     categories: await prisma.category.count(),
     menuItems: await prisma.menuItem.count(),

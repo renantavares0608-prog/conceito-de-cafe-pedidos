@@ -6,11 +6,17 @@ export const dynamic = "force-dynamic";
 // Catálogo público: preço e disponibilidade atuais do banco.
 export async function GET() {
   try {
-    const categories = await prisma.category.findMany({
-      include: { items: { orderBy: { code: "asc" } } },
-      orderBy: { slug: "asc" },
+    const [categories, settings] = await Promise.all([
+      prisma.category.findMany({
+        include: { items: { orderBy: { code: "asc" } } },
+        orderBy: { slug: "asc" },
+      }),
+      prisma.settings.findFirst({ select: { deliveryFeeCents: true } }),
+    ]);
+    return NextResponse.json({
+      categories,
+      deliveryFeeCents: settings?.deliveryFeeCents ?? null,
     });
-    return NextResponse.json({ categories });
   } catch (err) {
     // Em build sem banco (ex.: Vercel sem DATABASE_URL), não derrubar o build.
     console.error("GET /api/menu falhou:", err);

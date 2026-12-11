@@ -123,6 +123,9 @@ function isRefri(item: MenuItem): boolean {
 
 export default function Home() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [deliveryFeeCents, setDeliveryFeeCents] = useState<number | null>(
+    null,
+  );
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<TabId>("todos");
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -157,7 +160,12 @@ export default function Home() {
   useEffect(() => {
     fetch("/api/menu")
       .then((r) => r.json())
-      .then((d) => setCategories(d.categories ?? []));
+      .then((d) => {
+        setCategories(d.categories ?? []);
+        setDeliveryFeeCents(
+          typeof d.deliveryFeeCents === "number" ? d.deliveryFeeCents : null,
+        );
+      });
   }, []);
 
   useEffect(() => {
@@ -181,6 +189,13 @@ export default function Home() {
     () => cart.reduce((s, l) => s + l.unitPriceCents * l.quantity, 0),
     [cart],
   );
+  // Taxa de entrega (Coroado, R$ 5,00): só soma no delivery e só quando
+  // conhecida — sem taxa definida, o total segue sem ela e o aviso
+  // "a confirmar no WhatsApp" é mantido. O servidor já soma a mesma
+  // taxa ao criar o pedido (POST /api/orders).
+  const deliveryFee =
+    fulfillment === "DELIVERY" ? deliveryFeeCents : null;
+  const total = subtotal + (deliveryFee ?? 0);
   const cartCount = useMemo(
     () => cart.reduce((s, l) => s + l.quantity, 0),
     [cart],
@@ -413,14 +428,18 @@ export default function Home() {
           {fulfillment === "DELIVERY" && (
             <p className="total-row" style={{ margin: 0 }}>
               <span>Taxa de entrega</span>
-              <span>a confirmar no WhatsApp</span>
+              <span>
+                {deliveryFee != null
+                  ? formatBRL(deliveryFee)
+                  : "a confirmar no WhatsApp"}
+              </span>
             </p>
           )}
           <p className="grand-row" style={{ margin: 0 }}>
             <span>Total</span>
-            <span>{formatBRL(subtotal)}</span>
+            <span>{formatBRL(total)}</span>
           </p>
-          {fulfillment === "DELIVERY" && (
+          {fulfillment === "DELIVERY" && deliveryFee == null && (
             <p className="cart-fee-note">
               Total sem a taxa de entrega — ela é confirmada pela loja no
               WhatsApp.
@@ -847,7 +866,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            aria-label={`Ver seu pedido com ${cartCount} ${cartCount === 1 ? "item" : "itens"}, total ${formatBRL(subtotal)}`}
+            aria-label={`Ver seu pedido com ${cartCount} ${cartCount === 1 ? "item" : "itens"}, total ${formatBRL(total)}`}
           >
             <span className="bar-left">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -857,7 +876,7 @@ export default function Home() {
               </svg>
               Ver pedido · {cartCount} {cartCount === 1 ? "item" : "itens"}
             </span>
-            <span className="bar-total">{formatBRL(subtotal)}</span>
+            <span className="bar-total">{formatBRL(total)}</span>
           </button>
         </div>
       )}
