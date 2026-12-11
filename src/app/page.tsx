@@ -90,10 +90,16 @@ function shopStatus(): { open: boolean; label: string } {
   };
   const dow = dowMap[get("weekday")] ?? 1;
   const minutes = Number(get("hour")) * 60 + Number(get("minute"));
-  const isSpecialMonday =
-    get("year") === "2026" && get("month") === "12" && get("day") === "14";
-  if (isSpecialMonday) {
-    return { open: true, label: "Hoje (14/12): somente retirada e delivery" };
+  // Toda segunda-feira: somente retirada e delivery, sem atendimento
+  // presencial (regra permanente a partir de 14/12/2026). A loja aceita
+  // pedidos no mesmo horário dos outros dias (6h–19h).
+  if (dow === 1) {
+    return minutes >= 360 && minutes < 1140
+      ? { open: true, label: "Aberto agora · somente retirada e delivery" }
+      : {
+          open: false,
+          label: "Fechado agora · segunda, só retirada e delivery",
+        };
   }
   if (dow >= 2 && dow <= 6) {
     return minutes >= 360 && minutes < 1140
@@ -106,23 +112,6 @@ function shopStatus(): { open: boolean; label: string } {
       : { open: false, label: "Fechado agora · domingo, 6h–13h" };
   }
   return { open: false, label: "Fechado hoje · abre terça às 6h" };
-}
-
-// Aviso da segunda 14/12/2026 (somente retirada e delivery, sem
-// atendimento presencial): aparece até o dia 14/12 e some sozinho a
-// partir de 15/12, pela data atual em America/Manaus.
-function showSpecialMondayNotice(): boolean {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Manaus",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).formatToParts(new Date());
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  const y = Number(get("year"));
-  const m = Number(get("month"));
-  const d = Number(get("day"));
-  return y < 2026 || (y === 2026 && (m < 12 || (m === 12 && d <= 14)));
 }
 
 function displayDescription(item: MenuItem): string | null {
@@ -195,7 +184,6 @@ export default function Home() {
   }, [cart]);
 
   const status = useMemo(() => shopStatus(), []);
-  const showNotice = useMemo(() => showSpecialMondayNotice(), []);
   const allItems = useMemo(
     () => categories.flatMap((c) => c.items),
     [categories],
@@ -510,12 +498,10 @@ export default function Home() {
             ? `Retirada no balcão: ${ADDRESS_LINE}.`
             : "Entregamos somente no Coroado."}
         </p>
-        {showNotice && (
-          <p className="cart-special-note">
-            Segunda, 14/12: somente retirada e delivery, sem atendimento
-            presencial.
-          </p>
-        )}
+        <p className="cart-special-note">
+          Toda segunda-feira: somente retirada e delivery, sem atendimento
+          presencial.
+        </p>
 
         <div className="cart-form">
           <div>
@@ -605,13 +591,11 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      {/* Aviso especial */}
-      {showNotice && (
-        <div className="notice-bar">
-          Segunda, 14/12: somente retirada e delivery — sem atendimento
-          presencial.
-        </div>
-      )}
+      {/* Aviso permanente: toda segunda-feira é só retirada e delivery */}
+      <div className="notice-bar">
+        Toda segunda-feira: somente retirada e delivery — sem atendimento
+        presencial.
+      </div>
 
       {/* Hero */}
       <header className="hero">
@@ -834,12 +818,10 @@ export default function Home() {
               Horários
             </h3>
             <ul>
-              {showNotice && (
-                <li>
-                  <strong>Segunda, 14/12:</strong> somente retirada e
-                  delivery, sem atendimento presencial.
-                </li>
-              )}
+              <li>
+                <strong>Segunda-feira:</strong> somente retirada e delivery,
+                sem atendimento presencial.
+              </li>
               <li>
                 <strong>Terça a sábado:</strong> 6h–19h, sem fechar no almoço.
               </li>
