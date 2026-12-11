@@ -16,6 +16,33 @@ export function orderTotalCents(lines: CartLine[], deliveryFeeCents: number | nu
   return items + (deliveryFeeCents ?? 0);
 }
 
+/** Mensagem padrão quando o delivery é para fora do Coroado. */
+export const ONLY_COROADO_MESSAGE = "Entregamos somente no Coroado.";
+
+/** Normaliza um bairro digitado: minúsculas, sem acentos e sem espaços extras. */
+export function normalizeNeighborhood(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * Delivery só no Coroado: aceita "Coroado", "Coroado 2", "Coroado II",
+ * "coroado2" etc. — o que vier depois de "coroado" só pode ser espaço,
+ * número ou algarismo romano (rejeita "Coroado Alto", "Aleixo", "Japiim"...).
+ */
+export function isCoroadoNeighborhood(value: string | null | undefined): boolean {
+  if (!value) return false;
+  const n = normalizeNeighborhood(value);
+  if (n === "coroado") return true;
+  if (!n.startsWith("coroado")) return false;
+  const rest = n.slice("coroado".length);
+  return rest.length > 0 && /^[\s\d ivx]+$/.test(rest);
+}
+
 export function validateCartLines(lines: CartLine[]): string | null {
   if (lines.length === 0) return "O carrinho está vazio.";
   for (const l of lines) {

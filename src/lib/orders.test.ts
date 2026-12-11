@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MENU_ITEMS } from "./menu-data";
 import { mapMpStatus } from "./mp-status";
-import { manausDayKey, orderTotalCents, summarizeDay, validateCartLines, whatsappOrderMessage } from "./orders";
+import { manausDayKey, isCoroadoNeighborhood, orderTotalCents, summarizeDay, validateCartLines, whatsappOrderMessage } from "./orders";
 import { buildReceiptText } from "./receipt";
 
 test("cardápio tem 112 itens, sem códigos duplicados", () => {
@@ -93,4 +93,18 @@ test("cupom de 80mm traz pedido, cliente e total", () => {
   assert.ok(txt.includes("PEDIDO #3"));
   assert.ok(txt.includes("R$ 30,00"));
   assert.ok(txt.includes("PAGO"));
+});
+
+test("delivery só no Coroado: aceita Coroado e variações", () => {
+  for (const b of ["Coroado", "coroado", "COROADO", "Coroado 2", "coroado2", "Coroado II", "  Coroado  ", "Coroado 1"]) {
+    assert.equal(isCoroadoNeighborhood(b), true, b);
+  }
+});
+
+test("delivery só no Coroado: rejeita outros bairros", () => {
+  for (const b of ["Aleixo", "Japiim", "Centro", "Cidade Nova", "Coroado Alto", "", "  "]) {
+    assert.equal(isCoroadoNeighborhood(b), false, JSON.stringify(b));
+  }
+  assert.equal(isCoroadoNeighborhood(null), false);
+  assert.equal(isCoroadoNeighborhood(undefined), false);
 });

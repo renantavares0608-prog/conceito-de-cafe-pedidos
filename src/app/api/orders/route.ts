@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { orderTotalCents, validateCartLines } from "@/lib/orders";
+import {
+  isCoroadoNeighborhood,
+  ONLY_COROADO_MESSAGE,
+  orderTotalCents,
+  validateCartLines,
+} from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +34,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Dados do pedido inválidos." }, { status: 400 });
   }
   const data = parsed.data;
-  if (data.fulfillment === "DELIVERY" && !data.address) {
-    return NextResponse.json({ error: "Informe o endereço para delivery." }, { status: 400 });
+  if (data.fulfillment === "DELIVERY") {
+    if (!data.address?.trim()) {
+      return NextResponse.json({ error: "Informe o endereço para delivery." }, { status: 400 });
+    }
+    if (!data.neighborhood?.trim()) {
+      return NextResponse.json({ error: "Informe o bairro para delivery." }, { status: 400 });
+    }
+    // Delivery só no Coroado: o bairro é validado no servidor mesmo que o
+    // cliente seja contornado — o total continua com a taxa de R$ 5,00.
+    if (!isCoroadoNeighborhood(data.neighborhood)) {
+      return NextResponse.json({ error: ONLY_COROADO_MESSAGE }, { status: 400 });
+    }
   }
 
   const codes = data.items.map((i) => i.code);

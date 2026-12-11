@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { formatBRL } from "@/lib/menu-data";
+import { isCoroadoNeighborhood, ONLY_COROADO_MESSAGE } from "@/lib/orders";
 import {
   ITEM_DESCRIPTION,
   ITEM_PHOTO,
@@ -260,6 +261,10 @@ export default function Home() {
       setFormError("Para delivery, preciso do bairro.");
       return;
     }
+    if (fulfillment === "DELIVERY" && !isCoroadoNeighborhood(neighborhood)) {
+      setFormError(ONLY_COROADO_MESSAGE);
+      return;
+    }
     if (cart.length === 0) {
       setFormError("O carrinho está vazio.");
       return;
@@ -485,7 +490,7 @@ export default function Home() {
         <p className="fulfill-note">
           {fulfillment === "RETIRADA"
             ? `Retirada no balcão: ${ADDRESS_LINE}.`
-            : "Delivery no Coroado e bairros próximos."}
+            : "Entregamos somente no Coroado."}
         </p>
 
         <div className="cart-form">
@@ -525,6 +530,9 @@ export default function Home() {
                   placeholder="Ex.: Coroado 2"
                   className="field-input"
                 />
+                <p className="cart-fee-note">
+                  Entregamos somente no Coroado — taxa de entrega R$ 5,00.
+                </p>
               </div>
             </>
           )}
@@ -822,8 +830,10 @@ export default function Home() {
               Delivery
             </h3>
             <p>
-              Entregamos no Coroado e bairros próximos. A taxa de entrega é
-              confirmada no WhatsApp ao enviar o pedido.
+              Entregamos somente no Coroado.
+              {deliveryFeeCents !== null
+                ? ` Taxa de entrega: ${formatBRL(deliveryFeeCents)}.`
+                : " Taxa de entrega a confirmar."}
             </p>
           </div>
           <div className="info-card">
