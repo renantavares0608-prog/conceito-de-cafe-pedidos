@@ -73,6 +73,21 @@ const VOLUME_GROUPS: { match: string; label: string }[] = [
   { match: "1 litro", label: "Garrafas de 1 litro" },
 ];
 
+const HOLIDAY_NOTICE =
+  "Fim de ano: 24 e 31/12 das 6h às 13h · 25/12 e 01/01 fechado";
+
+function isHolidayNoticePeriod(): boolean {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Manaus",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const key = Number(get("year")) * 10000 + Number(get("month")) * 100 + Number(get("day"));
+  return key >= 20261223 && key <= 20270101;
+}
+
 function shopStatus(): { open: boolean; label: string } {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Manaus",
@@ -90,6 +105,17 @@ function shopStatus(): { open: boolean; label: string } {
   };
   const dow = dowMap[get("weekday")] ?? 1;
   const minutes = Number(get("hour")) * 60 + Number(get("minute"));
+  // Fim de ano 2026/2027 (aprovado pelo RD em 23/12/2026):
+  // 24/12 e 31/12: 6h–13h | 25/12 e 01/01: fechado o dia todo.
+  const dateKey = `${get("year")}-${Number(get("month"))}-${Number(get("day"))}`;
+  if (dateKey === "2026-12-25" || dateKey === "2027-1-1") {
+    return { open: false, label: "Fechado hoje · fim de ano" };
+  }
+  if (dateKey === "2026-12-24" || dateKey === "2026-12-31") {
+    return minutes >= 360 && minutes < 780
+      ? { open: true, label: "Aberto agora · hoje até às 13h (fim de ano)" }
+      : { open: false, label: "Fechado agora · hoje foi até às 13h (fim de ano)" };
+  }
   // Toda segunda-feira: somente retirada e delivery, sem atendimento
   // presencial (regra permanente a partir de 14/12/2026). A loja aceita
   // pedidos no mesmo horário dos outros dias (6h–19h).
@@ -592,6 +618,9 @@ export default function Home() {
   return (
     <div className="min-h-screen">
       {/* Aviso permanente: toda segunda-feira é só retirada e delivery */}
+      {isHolidayNoticePeriod() && (
+        <div className="notice-bar">🎄 {HOLIDAY_NOTICE}</div>
+      )}
       <div className="notice-bar">
         Toda segunda-feira: somente retirada e delivery — sem atendimento
         presencial.
@@ -828,6 +857,12 @@ export default function Home() {
               <li>
                 <strong>Domingo:</strong> 6h–13h.
               </li>
+              {isHolidayNoticePeriod() && (
+                <li>
+                  <strong>Fim de ano:</strong> 24 e 31/12 das 6h às 13h;
+                  25/12 e 01/01 fechado.
+                </li>
+              )}
             </ul>
           </div>
           <div className="info-card">
