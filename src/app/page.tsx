@@ -88,6 +88,30 @@ function isHolidayNoticePeriod(): boolean {
   return key >= 20261223 && key <= 20270101;
 }
 
+// Regra da terça vale só a partir de 05/01/2027 (data de Manaus):
+// toda terça somente entrega e retirada no balcão, sem atendimento
+// presencial, café só no copo sem garrafa. Antes, presencial normal.
+function isTuesdayRuleActive(): boolean {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Manaus",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const key =
+    Number(get("year")) * 10000 + Number(get("month")) * 100 + Number(get("day"));
+  return key >= 20270105;
+}
+
+function tuesdayRuleNotice(): string {
+  const base =
+    "A partir de 05/01/2027, toda terça-feira: somente entrega e retirada no balcão — sem atendimento presencial. Café só no copo, sem garrafa.";
+  return isTuesdayRuleActive()
+    ? base
+    : `${base} Até lá, atendimento presencial normal nesta semana.`;
+}
+
 function shopStatus(): { open: boolean; label: string } {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Manaus",
@@ -116,10 +140,10 @@ function shopStatus(): { open: boolean; label: string } {
       ? { open: true, label: "Aberto agora · hoje até às 13h (fim de ano)" }
       : { open: false, label: "Fechado agora · hoje foi até às 13h (fim de ano)" };
   }
-  // Toda terça-feira: somente entrega e retirada no balcão, sem atendimento
-  // presencial (regra permanente a partir de 14/12/2026). A loja aceita
-  // pedidos no mesmo horário dos outros dias (6h–19h).
-  if (dow === 2) {
+  // Terça a partir de 05/01/2027: somente entrega e retirada no balcão,
+  // sem atendimento presencial. Antes disso (ex.: 29/12/2026), terça é
+  // presencial normal. Pedidos no mesmo horário dos outros dias (6h–19h).
+  if (dow === 2 && isTuesdayRuleActive()) {
     return minutes >= 360 && minutes < 1140
       ? { open: true, label: "Aberto agora · somente entrega e retirada" }
       : {
@@ -127,17 +151,17 @@ function shopStatus(): { open: boolean; label: string } {
           label: "Fechado agora · terça, só entrega e retirada",
         };
   }
-  if (dow >= 2 && dow <= 6) {
+  if (dow >= 1 && dow <= 6) {
     return minutes >= 360 && minutes < 1140
       ? { open: true, label: "Aberto agora · até às 19h" }
-      : { open: false, label: "Fechado agora · seg, qua a sáb, 6h–19h" };
+      : { open: false, label: "Fechado agora · seg a sáb, 6h–19h" };
   }
   if (dow === 0) {
     return minutes >= 360 && minutes < 780
       ? { open: true, label: "Aberto agora · até às 13h" }
       : { open: false, label: "Fechado agora · domingo, 6h–13h" };
   }
-  return { open: false, label: "Fechado hoje · abre quarta às 6h" };
+  return { open: false, label: "Fechado agora · seg a sáb, 6h–19h" };
 }
 
 function displayDescription(item: MenuItem): string | null {
@@ -517,10 +541,7 @@ export default function Home() {
             ? `Retirada no balcão: ${ADDRESS_LINE}.`
             : "Entregamos no Coroado (R$ 3,00) e no Ouro Verde (R$ 4,00)." }
         </p>
-        <p className="cart-special-note">
-          Toda terça-feira: somente entrega e retirada no balcão, sem atendimento
-          presencial.
-        </p>
+        <p className="cart-special-note">{tuesdayRuleNotice()}</p>
 
         <div className="cart-form">
           <div>
@@ -610,14 +631,11 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      {/* Aviso permanente: toda terça-feira é só retirada e delivery */}
+      {/* Aviso: regra da terça vale só a partir de 05/01/2027 */}
       {isHolidayNoticePeriod() && (
         <div className="notice-bar">🎄 {HOLIDAY_NOTICE}</div>
       )}
-      <div className="notice-bar">
-        Toda terça-feira: somente entrega e retirada — sem atendimento
-        presencial.
-      </div>
+      <div className="notice-bar">{tuesdayRuleNotice()}</div>
 
       {/* Hero */}
       <header className="hero">
@@ -841,11 +859,14 @@ export default function Home() {
             </h3>
             <ul>
               <li>
-                <strong>Terça-feira:</strong> somente entrega e retirada,
-                sem atendimento presencial.
+                <strong>A partir de 05/01/2027, terça-feira:</strong> somente
+                entrega e retirada no balcão, sem atendimento presencial.
+                Café só no copo, sem garrafa.
+                {!isTuesdayRuleActive() &&
+                  " Até lá, atendimento presencial normal nesta semana."}
               </li>
               <li>
-                <strong>Seg, Qua a sábado:</strong> 6h–19h, sem fechar no almoço.
+                <strong>Seg a sábado:</strong> 6h–19h, sem fechar no almoço.
               </li>
               <li>
                 <strong>Domingo:</strong> 6h–13h.
