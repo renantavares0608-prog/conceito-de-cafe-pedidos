@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { formatBRL } from "@/lib/menu-data";
-import { isCoroadoNeighborhood, ONLY_COROADO_MESSAGE } from "@/lib/orders";
+import { deliveryFeeCentsForNeighborhood, isDeliveryNeighborhood, ONLY_COROADO_MESSAGE } from "@/lib/orders";
 import {
   ITEM_DESCRIPTION,
   ITEM_PHOTO,
@@ -156,9 +156,6 @@ function isRefri(item: MenuItem): boolean {
 
 export default function Home() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [deliveryFeeCents, setDeliveryFeeCents] = useState<number | null>(
-    null,
-  );
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<TabId>("todos");
   const [cart, setCart] = useState<CartLine[]>(() => {
@@ -195,9 +192,6 @@ export default function Home() {
       .then((r) => r.json())
       .then((d) => {
         setCategories(d.categories ?? []);
-        setDeliveryFeeCents(
-          typeof d.deliveryFeeCents === "number" ? d.deliveryFeeCents : null,
-        );
       });
   }, []);
 
@@ -222,12 +216,11 @@ export default function Home() {
     () => cart.reduce((s, l) => s + l.unitPriceCents * l.quantity, 0),
     [cart],
   );
-  // Taxa de entrega (Coroado, R$ 5,00): só soma no delivery e só quando
-  // conhecida — sem taxa definida, o total segue sem ela e o aviso
-  // "a confirmar no WhatsApp" é mantido. O servidor já soma a mesma
-  // taxa ao criar o pedido (POST /api/orders).
+  // Taxa por bairro: Coroado R$ 3,00, Ouro Verde R$ 4,00. Servidor soma igual.
   const deliveryFee =
-    fulfillment === "DELIVERY" ? deliveryFeeCents : null;
+    fulfillment === "DELIVERY"
+      ? deliveryFeeCentsForNeighborhood(neighborhood)
+      : null;
   const total = subtotal + (deliveryFee ?? 0);
   const cartCount = useMemo(
     () => cart.reduce((s, l) => s + l.quantity, 0),
@@ -293,7 +286,7 @@ export default function Home() {
       setFormError("Para delivery, preciso do bairro.");
       return;
     }
-    if (fulfillment === "DELIVERY" && !isCoroadoNeighborhood(neighborhood)) {
+    if (fulfillment === "DELIVERY" && !isDeliveryNeighborhood(neighborhood)) {
       setFormError(ONLY_COROADO_MESSAGE);
       return;
     }
@@ -522,7 +515,7 @@ export default function Home() {
         <p className="fulfill-note">
           {fulfillment === "RETIRADA"
             ? `Retirada no balcão: ${ADDRESS_LINE}.`
-            : "Entregamos somente no Coroado."}
+            : "Entregamos no Coroado (R$ 3,00) e no Ouro Verde (R$ 4,00)." }
         </p>
         <p className="cart-special-note">
           Toda segunda-feira: somente retirada e delivery, sem atendimento
@@ -563,11 +556,11 @@ export default function Home() {
                   type="text"
                   value={neighborhood}
                   onChange={(e) => setNeighborhood(e.target.value)}
-                  placeholder="Ex.: Coroado 2"
+                  placeholder="Ex.: Coroado 2 ou Ouro Verde"
                   className="field-input"
                 />
                 <p className="cart-fee-note">
-                  Entregamos somente no Coroado — taxa de entrega R$ 5,00.
+                  Coroado: taxa R$ 3,00 · Ouro Verde: taxa R$ 4,00. Outros bairros não atendemos.
                 </p>
               </div>
             </>
@@ -875,10 +868,8 @@ export default function Home() {
               Delivery
             </h3>
             <p>
-              Entregamos somente no Coroado.
-              {deliveryFeeCents !== null
-                ? ` Taxa de entrega: ${formatBRL(deliveryFeeCents)}.`
-                : " Taxa de entrega a confirmar."}
+              Entregamos no Coroado (taxa R$ 3,00) e no Ouro Verde
+              (taxa R$ 4,00).
             </p>
           </div>
           <div className="info-card">

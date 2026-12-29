@@ -16,8 +16,12 @@ export function orderTotalCents(lines: CartLine[], deliveryFeeCents: number | nu
   return items + (deliveryFeeCents ?? 0);
 }
 
-/** Mensagem padrão quando o delivery é para fora do Coroado. */
-export const ONLY_COROADO_MESSAGE = "Entregamos somente no Coroado.";
+/** Mensagem padrão quando o delivery é para fora da área atendida. */
+export const ONLY_COROADO_MESSAGE =
+  "Entregamos somente no Coroado (R$ 3,00) e no Ouro Verde (R$ 4,00).";
+
+/** Taxas de entrega por bairro, em centavos. */
+export const DELIVERY_FEES_CENTS = { coroado: 300, "ouro verde": 400 } as const;
 
 /** Normaliza um bairro digitado: minúsculas, sem acentos e sem espaços extras. */
 export function normalizeNeighborhood(value: string): string {
@@ -116,4 +120,19 @@ export function summarizeDay(rows: SalesRow[], dayKey: string): { orders: number
     revenueCents: paidToday.reduce((s, r) => s + r.totalCents, 0),
     paidCount: paidToday.length,
   };
+}
+
+/** Taxa de entrega do bairro, ou null se fora da área atendida. */
+export function deliveryFeeCentsForNeighborhood(
+  value: string | null | undefined,
+): number | null {
+  if (!value) return null;
+  if (isCoroadoNeighborhood(value)) return DELIVERY_FEES_CENTS.coroado;
+  if (normalizeNeighborhood(value) === "ouro verde")
+    return DELIVERY_FEES_CENTS["ouro verde"];
+  return null;
+}
+
+export function isDeliveryNeighborhood(value: string | null | undefined): boolean {
+  return deliveryFeeCentsForNeighborhood(value) !== null;
 }

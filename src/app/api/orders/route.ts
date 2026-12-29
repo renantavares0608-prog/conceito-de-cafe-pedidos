@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import {
-  isCoroadoNeighborhood,
+  deliveryFeeCentsForNeighborhood,
   ONLY_COROADO_MESSAGE,
   orderTotalCents,
   validateCartLines,
@@ -41,9 +41,8 @@ export async function POST(req: Request) {
     if (!data.neighborhood?.trim()) {
       return NextResponse.json({ error: "Informe o bairro para delivery." }, { status: 400 });
     }
-    // Delivery só no Coroado: o bairro é validado no servidor mesmo que o
-    // cliente seja contornado — o total continua com a taxa de R$ 5,00.
-    if (!isCoroadoNeighborhood(data.neighborhood)) {
+    // Delivery só Coroado/Ouro Verde: validado no servidor.
+    if (deliveryFeeCentsForNeighborhood(data.neighborhood) === null) {
       return NextResponse.json({ error: ONLY_COROADO_MESSAGE }, { status: 400 });
     }
   }
@@ -65,8 +64,10 @@ export async function POST(req: Request) {
   const err = validateCartLines(lines);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
 
-  const settings = await prisma.settings.findFirst();
-  const deliveryFee = data.fulfillment === "DELIVERY" ? settings?.deliveryFeeCents ?? null : null;
+  const deliveryFee =
+    data.fulfillment === "DELIVERY"
+      ? deliveryFeeCentsForNeighborhood(data.neighborhood)
+      : null;
   const totalCents = orderTotalCents(lines, deliveryFee);
 
   const order = await prisma.order.create({

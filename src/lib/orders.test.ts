@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MENU_ITEMS } from "./menu-data";
 import { mapMpStatus } from "./mp-status";
-import { manausDayKey, isCoroadoNeighborhood, orderTotalCents, summarizeDay, validateCartLines, whatsappOrderMessage } from "./orders";
+import { manausDayKey, isCoroadoNeighborhood, deliveryFeeCentsForNeighborhood, orderTotalCents, summarizeDay, validateCartLines, whatsappOrderMessage } from "./orders";
 import { buildReceiptText } from "./receipt";
 
 test("cardápio tem 112 itens, sem códigos duplicados", () => {
@@ -107,4 +107,12 @@ test("delivery só no Coroado: rejeita outros bairros", () => {
   }
   assert.equal(isCoroadoNeighborhood(null), false);
   assert.equal(isCoroadoNeighborhood(undefined), false);
+});
+
+test("taxa por bairro: Coroado 300, Ouro Verde 400, outros null", () => {
+  assert.equal(deliveryFeeCentsForNeighborhood("Coroado 2"), 300);
+  assert.equal(deliveryFeeCentsForNeighborhood("Ouro Verde"), 400);
+  assert.equal(deliveryFeeCentsForNeighborhood("ouro  verde"), 400);
+  assert.equal(deliveryFeeCentsForNeighborhood("Aleixo"), null);
+  assert.equal(deliveryFeeCentsForNeighborhood(""), null);
 });
