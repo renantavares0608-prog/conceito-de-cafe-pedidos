@@ -116,28 +116,28 @@ function shopStatus(): { open: boolean; label: string } {
       ? { open: true, label: "Aberto agora · hoje até às 13h (fim de ano)" }
       : { open: false, label: "Fechado agora · hoje foi até às 13h (fim de ano)" };
   }
-  // Toda segunda-feira: somente retirada e delivery, sem atendimento
+  // Toda terça-feira: somente entrega e retirada, sem atendimento
   // presencial (regra permanente a partir de 14/12/2026). A loja aceita
   // pedidos no mesmo horário dos outros dias (6h–19h).
-  if (dow === 1) {
+  if (dow === 2) {
     return minutes >= 360 && minutes < 1140
-      ? { open: true, label: "Aberto agora · somente retirada e delivery" }
+      ? { open: true, label: "Aberto agora · somente entrega e retirada" }
       : {
           open: false,
-          label: "Fechado agora · segunda, só retirada e delivery",
+          label: "Fechado agora · terça, só entrega e retirada",
         };
   }
   if (dow >= 2 && dow <= 6) {
     return minutes >= 360 && minutes < 1140
       ? { open: true, label: "Aberto agora · até às 19h" }
-      : { open: false, label: "Fechado agora · ter a sáb, 6h–19h" };
+      : { open: false, label: "Fechado agora · seg, qua a sáb, 6h–19h" };
   }
   if (dow === 0) {
     return minutes >= 360 && minutes < 780
       ? { open: true, label: "Aberto agora · até às 13h" }
       : { open: false, label: "Fechado agora · domingo, 6h–13h" };
   }
-  return { open: false, label: "Fechado hoje · abre terça às 6h" };
+  return { open: false, label: "Fechado hoje · abre quarta às 6h" };
 }
 
 function displayDescription(item: MenuItem): string | null {
@@ -518,7 +518,7 @@ export default function Home() {
             : "Entregamos no Coroado (R$ 3,00) e no Ouro Verde (R$ 4,00)." }
         </p>
         <p className="cart-special-note">
-          Toda segunda-feira: somente retirada e delivery, sem atendimento
+          Toda terça-feira: somente entrega e retirada, sem atendimento
           presencial.
         </p>
 
@@ -610,12 +610,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      {/* Aviso permanente: toda segunda-feira é só retirada e delivery */}
+      {/* Aviso permanente: toda terça-feira é só retirada e delivery */}
       {isHolidayNoticePeriod() && (
         <div className="notice-bar">🎄 {HOLIDAY_NOTICE}</div>
       )}
       <div className="notice-bar">
-        Toda segunda-feira: somente retirada e delivery — sem atendimento
+        Toda terça-feira: somente entrega e retirada — sem atendimento
         presencial.
       </div>
 
@@ -841,11 +841,11 @@ export default function Home() {
             </h3>
             <ul>
               <li>
-                <strong>Segunda-feira:</strong> somente retirada e delivery,
+                <strong>Terça-feira:</strong> somente entrega e retirada,
                 sem atendimento presencial.
               </li>
               <li>
-                <strong>Terça a sábado:</strong> 6h–19h, sem fechar no almoço.
+                <strong>Seg, Qua a sábado:</strong> 6h–19h, sem fechar no almoço.
               </li>
               <li>
                 <strong>Domingo:</strong> 6h–13h.
