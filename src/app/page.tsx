@@ -116,7 +116,7 @@ function shopStatus(): { open: boolean; label: string } {
       ? { open: true, label: "Aberto agora · hoje até às 13h (fim de ano)" }
       : { open: false, label: "Fechado agora · hoje foi até às 13h (fim de ano)" };
   }
-  // Toda terça-feira: somente entrega e retirada, sem atendimento
+  // Toda terça-feira: somente entrega e retirada no balcão, sem atendimento
   // presencial (regra permanente a partir de 14/12/2026). A loja aceita
   // pedidos no mesmo horário dos outros dias (6h–19h).
   if (dow === 2) {
@@ -518,7 +518,7 @@ export default function Home() {
             : "Entregamos no Coroado (R$ 3,00) e no Ouro Verde (R$ 4,00)." }
         </p>
         <p className="cart-special-note">
-          Toda terça-feira: somente entrega e retirada, sem atendimento
+          Toda terça-feira: somente entrega e retirada no balcão, sem atendimento
           presencial.
         </p>
 
