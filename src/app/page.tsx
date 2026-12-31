@@ -74,7 +74,7 @@ const VOLUME_GROUPS: { match: string; label: string }[] = [
 ];
 
 const HOLIDAY_NOTICE =
-  "Fim de ano: 24 e 31/12 das 6h às 13h · 25/12 e 01/01 fechado";
+  "Fim de ano: hoje 31/12 das 6h às 17h · 01/01 fechado";
 
 function isHolidayNoticePeriod(): boolean {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -129,16 +129,21 @@ function shopStatus(): { open: boolean; label: string } {
   };
   const dow = dowMap[get("weekday")] ?? 1;
   const minutes = Number(get("hour")) * 60 + Number(get("minute"));
-  // Fim de ano 2026/2027 (aprovado pelo RD em 23/12/2026):
-  // 24/12 e 31/12: 6h–13h | 25/12 e 01/01: fechado o dia todo.
+  // Fim de ano 2026/2027: 24/12: 6h–13h; 31/12: 6h–17h
+  // (atualizado pelo RD em 31/12/2026) | 25/12 e 01/01: fechado.
   const dateKey = `${get("year")}-${Number(get("month"))}-${Number(get("day"))}`;
   if (dateKey === "2026-12-25" || dateKey === "2027-1-1") {
     return { open: false, label: "Fechado hoje · fim de ano" };
   }
-  if (dateKey === "2026-12-24" || dateKey === "2026-12-31") {
+  if (dateKey === "2026-12-24") {
     return minutes >= 360 && minutes < 780
       ? { open: true, label: "Aberto agora · hoje até às 13h (fim de ano)" }
       : { open: false, label: "Fechado agora · hoje foi até às 13h (fim de ano)" };
+  }
+  if (dateKey === "2026-12-31") {
+    return minutes >= 360 && minutes < 1020
+      ? { open: true, label: "Aberto agora · hoje até às 17h (fim de ano)" }
+      : { open: false, label: "Fechado agora · hoje foi até às 17h (fim de ano)" };
   }
   // Terça a partir de 05/01/2027: somente entrega e retirada no balcão,
   // sem atendimento presencial. Antes disso (ex.: 29/12/2026), terça é
@@ -873,8 +878,8 @@ export default function Home() {
               </li>
               {isHolidayNoticePeriod() && (
                 <li>
-                  <strong>Fim de ano:</strong> 24 e 31/12 das 6h às 13h;
-                  25/12 e 01/01 fechado.
+                  <strong>Fim de ano:</strong> hoje 31/12 das 6h às 17h;
+                  01/01 fechado.
                 </li>
               )}
             </ul>
